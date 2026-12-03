@@ -14,7 +14,7 @@ local cmd = arg[1]
 local file = arg[2]
 
 if cmd == "display" then
-    local image = nft.load(file)
+    local image = nft.load(shell.dir() .. "/" .. file)
     for i = 1, #image, 1 do
         print()
     end
