@@ -216,7 +216,7 @@ local function remove(program)
         return false
     end
     print("Removing " .. (data.name or program))
-    for i, file in data.files do
+    for i, file in pairs(data.files) do
         if fs.exists(file) then
             fs.delete(file)
             file = fs.getDir(file)
