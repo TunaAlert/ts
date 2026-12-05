@@ -1,344 +1,362 @@
-local function is_number(v)
-  if v == nil then return false end
-  if v ~= v then return false end
-  return type(v) == "number"
+local gps = require("/programs/pgps")
+
+local function ctl_left(set)
+  
 end
 
-local function is_valid_sample(sample)
-  return sample ~= nil and is_number(sample.x) and is_number(sample.y) and is_number(sample.z)
+local function ctl_right(set)
+  
 end
 
--- I don't know how this works i just copied it
-local function triliterate(A, B, C)
-  local a2b = {x = B.x - A.x, y = B.y - A.y, z = B.z - A.z}
-  local a2c = {x = C.x - A.x, y = C.y - A.y, z = C.z - A.z}
+local function ctl_forward(set)
   
-  a2b.l = math.sqrt(a2b.x*a2b.x + a2b.y*a2b.y + a2b.z*a2b.z)
-  a2b.nx = a2b.x / a2b.l
-  a2b.ny = a2b.y / a2b.l
-  a2b.nz = a2b.z / a2b.l
-  
-  a2c.l = math.sqrt(a2c.x*a2c.x + a2c.y*a2c.y + a2c.z*a2c.z)
-  a2c.nx = a2c.x / a2c.l
-  a2c.ny = a2c.y / a2c.l
-  a2c.nz = a2c.z / a2c.l
-  
-  if math.abs(a2b.nx * a2c.nx + a2b.ny * a2c.ny + a2b.nz * a2c.nz) > 0.999 then
-    return nil
-  end
-  
-  local ex = {x = a2b.nx, y = a2b.ny, z = a2b.nz}
-  local i = ex.x * a2c.x + ex.y * a2c.y + ex.z * a2c.z
-  local ey = {x = a2c.x - ex.x * i, y = a2c.y - ex.y * i, z = a2c.z - ex.z * i}
-  ey.l = math.sqrt(ey.x*ey.x + ey.y*ey.y + ey.z*ey.z)
-  ey.x = ey.x / ey.l
-  ey.y = ey.y / ey.l
-  ey.z = ey.z / ey.l
-  local j = ey.x*a2c.x + ey.y*a2c.y + ey.z*a2c.z
-  local ez = {x = ex.y*ey.z - ex.z*ey.y, y = ex.z*ey.x - ex.x*ey.z, z = ex.x*ey.y - ex.y*ey.x}
-  
-  ex.l = math.sqrt(ex.x*ex.x + ex.y*ex.y + ex.z*ex.z)
-  ey.l = math.sqrt(ey.x*ey.x + ey.y*ey.y + ey.z*ey.z)
-  ez.l = math.sqrt(ez.x*ez.x + ez.y*ez.y + ez.z*ez.z)
-  if ez.l > 1.001 or ez.l < 0.999 then
-    print("vectors are fucked:")
-    print(("  ex %.2f %.2f %.2f l %.2f"):format(ex.x, ex.y, ex.z, ex.l))
-    print(("  ey %.2f %.2f %.2f l %.2f"):format(ey.x, ey.y, ey.z, ey.l))
-    print(("  ez %.2f %.2f %.2f l %.2f"):format(ez.x, ez.y, ez.z, ez.l))
-  end
-  
-  local x = (A.d*A.d - B.d*B.d + a2b.l*a2b.l) / (2*a2b.l)
-  local y = (A.d*A.d - C.d*C.d - x*x + (x-i)*(x-i) + j*j) / (2*j)
-  
-  local result = {x = A.x + ex.x*x + ey.x*y, y = A.y + ex.y*x + ey.y*y, z = A.z + ex.z*x + ey.z*y}
-  local zsqr = A.d*A.d - x*x - y*y
-  if zsqr > 0 then
-    local z = math.sqrt(zsqr)
-    local result1 = {x = result.x + ez.x*z, y = result.y + ez.y*z, z = result.z + ez.z*z}
-    local result2 = {x = result.x - ez.x*z, y = result.y - ez.y*z, z = result.z - ez.z*z}
-    
-    if result1.x ~= result2.x or result1.y ~= result2.y or result1.z ~= result2.z then
-      return result1, result2
-    else
-      return result
-    end
-  end
-  return result
 end
 
-local function narrow_position(pos1, pos2, fix)
-  local d1x = pos1.x - fix.x
-  local d1y = pos1.y - fix.y
-  local d1z = pos1.z - fix.z
-  local d1 = math.sqrt(d1x*d1x + d1y*d1y + d1z*d1z)
-  
-  local d2x = pos2.x - fix.x
-  local d2y = pos2.y - fix.y
-  local d2z = pos2.z - fix.z
-  local d2 = math.sqrt(d2x*d2x + d2y*d2y + d2z*d2z)
-  
-  local e1 = math.abs(d1 - fix.d)
-  local e2 = math.abs(d2 - fix.d)
-  if math.abs(e1 - e2) < 0.01 then
-    return nil
-  elseif e1 < e2 then
-    return pos1, e1
-  elseif e1 > e2 then
-    return pos2, e2
-  else
-    return nil
-  end  
-end
+local turn_radius = 250
+local breaking_distance = 50
+local max_allowed_deviation = 2
 
-local function fix(_timeout, _debug)
-  if type(_timeout) ~= "number" then
-    error("timeout must be a number")
-  end
-  if _debug ~= nil and type(_debug) ~= "boolean" then
-    error("debug must be a boolean or nil")
-  end
-  
-  local modem_side = nil
-  
-  for n, side in pairs(redstone.getSides()) do
-    if peripheral.getType(side) == "modem" and peripheral.call(side, "isWireless") then
-      modem_side = side
-    end
-  end
-  
-  if modem_side == nil then
-    error("No wireless modem attached")
-    return 0
-  end
-  
-  local modem = peripheral.wrap(modem_side)
-  
-  if _debug then
-    print("gathering fixes...")    
-  end
-  
-  local close_modem_when_done = false
-  if not modem.isOpen(os.getComputerID()) then
-    close_modem_when_done = true
-    modem.open(os.getComputerID())
-  end
-  
-  modem.transmit(gps.CHANNEL_GPS, os.getComputerID(), "PING")
-  
-  local fix_count = 0
-  local timeout = os.startTimer(_timeout or 2)
-  
-  while true do
-    local e, p1, p2, p3, p4, p5 = os.pullEvent()
-    
-    if e == "modem_message" then
-      local side, channel, reply_channel, message, distance = p1, p2, p3, p4, p5
-      if side == modem_side and channel == os.getComputerID() and reply_channel == gps.CHANNEL_GPS and distance then
-        fix_count = fix_count + 1
-        if _debug then
-          print(("Located fix %.2f %.2f %.2f"):format(message[1], message[2], message[3]))
-        end
-      end
-    elseif e == "timer" then
-      local timer = p1
-      if timer == timeout then
-        break
-      end
-    end
-  end
-    
-  if close_modem_when_done then
-    modem.close(os.getComputerID())
-  end
-  
-  if _debug then
-    print(("Located %d fixes"):format(fix_count))
-  end
-  
-  return fix_count
-end
+local function find_cross_tangent(x_1, y_1, r_1, dir_1, x_2, y_2, r_2)
+  local m_x = (r_1 * x_2 + r_2 * x_1) / (r_1 + r_2)
+  local m_y = (r_1 * y_2 + r_2 * y_1) / (r_1 + r_2)
 
-local function locate(_fix_count, _timeout, _debug)
-  if _fix_count ~= nil and type(_fix_count) ~= "number" then
-    error("fix_count must be a number")
-  elseif _fix_count < 4 then
-    error("need at least 4 fixes")
-  end
-  if _timeout ~= nil and type(_timeout) ~= "number" then
-    error("timeout must be a number or nil")
-  end
-  if _debug ~= nil and type(_debug) ~= "boolean" then
-    error("debug must be a boolean or nil")
-  end
+  local c_x = x_2 - m_x
+  local c_y = y_2 - m_y
+  local c = math.sqrt(c_x*c_x + c_y*c_y)
   
-  local modem_side = nil
-  
-  for n, side in pairs(redstone.getSides()) do
-    if peripheral.getType(side) == "modem" and peripheral.call(side, "isWireless") then
-      modem_side = side
-    end
-  end
-  
-  if modem_side == nil then
-    error("No wireless modem attached")
-    return
-  end
-  
-  local modem = peripheral.wrap(modem_side)
-  
-  local close_modem_when_done = false
-  
-  if not modem.isOpen(os.getComputerID()) then
-    close_modem_when_done = true
-    modem.open(os.getComputerID())
-  end
-  
-  if _debug then
-    print("finding position...")
-  end
-  
-  local fixes = {}
-  local timeout = os.startTimer(_timeout or 2)
+  local a = math.asin(r_2/c)
+  local d = math.sqrt(c*c - r_2*r_2)
 
-  modem.transmit(gps.CHANNEL_GPS, os.getComputerID(), "PING")
-    
-  while #fixes < _fix_count do
-    local e, p1, p2, p3, p4, p5 = os.pullEvent()
-    if e == "modem_message" then
-      local side, channel, reply_channel, message, distance = p1, p2, p3, p4, p5
-      if side == modem_side and channel == os.getComputerID() and reply_channel == gps.CHANNEL_GPS and distance then
-        if type(message) == "table" and tonumber(message[1]) and tonumber(message[2]) and tonumber(message[3]) then
-          local fix = {x = tonumber(message[1]), y = tonumber(message[2]), z = tonumber(message[3]), d = distance}
-          if _debug then
-            print(("Fix: %f meters from %f %f %f"):format(fix.d, fix.x, fix.y, fix.z))
-          end
-          table.insert(fixes, fix)
-        end
-      end
-    elseif e == "timer" then
-      if p1 == timeout then
-        break
-      end
-    end
+  local w = 1
+  if dir_1 == "right" then
+    w = -1
   end
   
-  if _debug then
-    print(("locked %d fixes"):format(#fixes))
-  end  
-  
-  --iterate over every pair of 4 fixes and sample the location
-  local samples = {}
-  
-  for i1 = 1, #fixes-3, 1 do
-    local fix1 = fixes[i1]
-    for i2 = i1+1, #fixes-2, 1 do
-      local fix2 = fixes[i2]
-      for i3 = i2+1, #fixes-1, 1 do
-        local fix3 = fixes[i3]
-        for i4 = i3+1, #fixes, 1 do
-          local fix4 = fixes[i4]
-          local err = 0.0
-          local sample, pos2 = triliterate(fix1, fix2, fix3)
-          if pos2 then
-            sample, err = narrow_position(sample, pos2, fix4)
-          end
-          if is_valid_sample(sample) and err < 0.01 then
-            table.insert(samples, sample)
-            if _debug then
-              print(("Sample: %.2f %.2f %.2f error %.2f"):format(sample.x, sample.y, sample.z, err))
-            end
-          end
-        end
-      end
-    end
-  end
-  
-  --
-  local mean = {x=0,y=0,z=0}
-  for i, sample in pairs(samples) do
-    mean.x = mean.x + sample.x
-    mean.y = mean.y + sample.y
-    mean.z = mean.z + sample.z
-  end
-  mean.x = mean.x / #samples
-  mean.y = mean.y / #samples
-  mean.z = mean.z / #samples
-  
-  if _debug then
-    print(("Found %d samples"):format(#samples))
-    print(("Mean sample at %.2f %.2f %.2f"):format(mean.x, mean.y, mean.z))
-  end
-  
-  --square of standard deviation
-  local devsqr = 0
-  for i, sample in pairs(samples) do
-    local dx = sample.x - mean.x
-    local dy = sample.y - mean.y
-    local dz = sample.z - mean.z
-    devsqr = devsqr + dx*dx + dy* dy + dz*dz
-  end
-  devsqr = devsqr / #samples
-  devsqr = math.max(devsqr, 0.01)
-  
-  if _debug then
-    print(("square of standard deviation: %.2f"):format(devsqr))
-  end
-  
-  local pos = {x = 0, y = 0, z = 0}
-  local c = 0
-  for i, sample in pairs(samples) do
-    local dx = sample.x - mean.x
-    local dy = sample.y - mean.y
-    local dz = sample.z - mean.z
-    local dlsqr = dx*dx+dy*dy+dz*dz
-    
-    if dlsqr < devsqr*9 then
-      pos.x = pos.x + sample.x
-      pos.y = pos.y + sample.y
-      pos.z = pos.z + sample.z
-      c = c + 1
-    end
-  end
-  
-  pos.x = pos.x / c
-  pos.y = pos.y / c
-  pos.z = pos.z / c
-  
-  local fdev = 0.0
-  for i, sample in pairs(samples) do
-    local dx = sample.x - pos.x
-    local dy = sample.y - pos.y
-    local dz = sample.z - pos.z
-    fdev = fdev + dx*dx + dy*dy + dz*dz
-  end
-  fdev = math.sqrt(fdev)
-  
-  if close_modem_when_done then
-    modem.close(os.getComputerID())
-  end
-  
-  return pos.x, pos.y, pos.z, fdev
-end
+  local f_x = d * w * c_x / c
+  local f_y = d * w * c_y / c
 
-local mode = nil
+  local d_x = f_x * math.cos(a) - f_y * math.sin(a)
+  local d_y = f_x * math.sin(a) + f_y * math.cos(a)
 
-if type(arg) == "table" then
-  mode = arg[1]
-end
-
-if mode == "locate" then
-  local fc = tonumber(arg[2])
-  if fc == nil then
-    fc = fix(0.05, true)
-  end
-  local x, y, z, dev = locate(fc, 0.05, true)
-  print(("Located at %.2f %.2f %.2f"):format(x, y, z))
-  print(("Deviation %.2f"):format(dev))
-elseif mode == "fix" then
-  fix(0.05, true)
-else
-  return{
-    fix = fix,
-    locate = locate
+  local t = -r_1 / r_2
+  
+  return {
+    x_1 = m_x + d_x,
+    y_1 = m_y + d_y,
+    x_2 = m_x + d_x * t,
+    y_2 = m_y + d_y * t
   }
+end
+
+local function find_side_tangent(x_1, y_1, r_1, dir_1, x_2, y_2, r_2)
+  local c_x = x_2 - x_1
+  local c_y = y_2 - y_1
+  local c = math.sqrt(c_x*c_x + c_y*c_y)
+  
+  local s_x = c_x / (r_2 - r_1)
+  local s_y = c_y / (r_2 - r_1)
+
+  local m_x = r_1 * s_x
+  local m_y = r_1 * s_y
+  local m = math.sqrt(m_x*m_x + m_y * m_y)
+
+  local w = 1
+  if dir_1 == "left" then
+    w = -1
+  end
+  
+  local a = w * math.asin(r_1 / m)
+  
+  local f_x = d * c_x / c
+  local f_y = d * c_y / c
+
+  local d = math.sqrt(m*m - r_0 * r_0) / r_0
+  local d_x = f_x * math.cos(a) - f_y * math.sin(a)
+  local d_y = f_x * math.sin(a) + f_y * math.cos(a)
+
+  return {
+    x_1 = x_1 - m_x + d_x * r_1,
+    y_1 = y_1 - m_y + d_y * r_1,
+    x_2 = x_1 - m_x + d_x * r_2,
+    y_2 = y_1 - m_y + d_y * r_2
+  }
+end
+
+local function find_tangent(c_x, c_y, r, dir, t_x, t_y)
+  local m_x = c_x - t_x
+  local m_y = c_y - t_y
+  local m = math.sqrt(m_x*m_x + m_y*m_y)
+
+  local a = math.arcsin(r / m)
+  local d = math.sqrt(m*m - r*r)
+
+  local w = 1
+  if dir == "right" then
+    w = -1
+  end
+
+  local f_x = d * w * m_x/m
+  local f_y = d * w * m_y/m
+
+  local d_x = f_x * math.cos(a) - f_y * math.sin(a)
+  local d_y = f_x * math.sin(a) + f_y * math.cos(a)
+
+  return {
+    x_1 = t_x - d_x,
+    y_1 = t_x - d_y,
+    x_2 = t_x,
+    y_2 = t_y
+  }
+end
+
+local function find_circles_tangent(x_1, y_1, r_1, dir_1, x_2, y_2, r_2, dir_2)
+  local dx = x_1 - x_2
+  local dy = y_1 - y_2
+  local d = math.sqrt(dx*dx + dy*dy)
+  if dir_1 == dir_2 and d > math.abs(r_1 - r_2) then
+    local x_smaller, y_smaller, r_smaller, x_larger, y_larger, r_larger
+    if r_1 <= r_2 then
+      x_smaller = x_1
+      y_smaller = y_1
+      r_smaller = r_1
+      x_larger = x_2
+      y_larger = y_2
+      r_larger = r_2
+    else
+      x_smaller = x_2
+      y_smaller = y_2
+      r_smaller = r_2
+      x_larger = x_1
+      y_larger = y_1
+      r_larger = r_1
+    end
+    if r_smaller == 0 then
+      return find_tangent(x_larger, y_larger, r_larger, dir_1, x_smaller, y_smaller)
+    else
+      return find_side_tangent(x_smaller, y_smaller, r_smaller, dir_1, x_larger, y_larger, r_larger)
+    end
+  elseif d > r_1 + r_2 then
+    return find_cross_tangent(x_1, y_1, r_1, dir_1, x_2, y_2, r_2)
+  elseif d == r_1 + r_2 then
+    local c_x = (r_1 * x_1 + r_2 * x_2) / (r_1 + r_2)
+    local c_y = (r_1 * y_1 + r_2 * y_2) / (r_1 + r_2)
+    return {
+      x_1 = c_x,
+      y_1 = c_y,
+      x_2 = c_x,
+      y_2 = c_y
+    }
+  end
+  return nil
+end
+
+local function compute_heading(d_x, d_z)
+  local l = math.sqrt(d_x*d_x + d_z*d_z)
+  local heading_x = d_x / l
+  local heading_z = d_z / l
+  heading_radians = math.acos(-heading_z)
+  if heading_x < 0 then
+    heading_radians = math.pi*2-heading_radians
+  end
+  return heading_radians * 180.0 / math.pi
+end
+
+local function find_length(path)
+  local arc_deg_1
+  local arc_deg_2
+
+  if path[1].dir == "left" then
+    arc_deg_1 = (path[1].from+360 - path[1].to) % 360
+  else
+    arc_deg_1 = (path[1].to+360 - path[1].from) % 360
+  end
+
+  if path[3].dir == "left" then
+    arc_deg_2 = (path[3].from+360 - path[3].to) % 360
+  else
+    arc_deg_2 = (path[3].to+360 - path[3].from) % 360
+  end
+
+  local d_x = path[2].x_2 - path[2].x_1
+  local d_z = path[2].y_2 - path[2].y_1
+
+  local arc_length_1 = (arc_deg_1 * math.pi / 180.0) * turn_radius
+  local arc_length_2 = (arc_deg_2 * math.pi / 180.0) * turn_radius
+  local straight_length = math.sqrt(d_x*d_x + d_z*d_z)
+
+  return arc_length_1 + arc_length_2 + straight_length
+end
+
+local function compute_path(x, z, h, t_x, t_z, t_h)
+  local h_rad = h * math.pi / 180.0
+  local t_h_rad = t_h * math.pi / 180.0
+  
+  local start_centers = [
+    {
+      x = x - math.cos(h_rad) * turn_radius,
+      z = z - math.sin(h_rad) * turn_radius,
+      r = turn_radius,
+      dir = "left"
+    },
+    {
+      x = x + math.cos(h_rad) * turn_radius,
+      z = z + math.sin(h_rad) * turn_radius,
+      r = turn_radius,
+      dir = "right"
+    },
+  ]
+  local end_centers
+  
+  if t_h then
+    end_centers = [
+      {
+        x = t_x - math.cos(t_h_rad) * turn_radius,
+        z = t_z - math.sin(t_h_rad) * turn_radius,
+        r = turn_radius,
+        dir = "left"
+      },
+      {
+        x = t_x + math.cos(t_h_rad) * turn_radius,
+        z = t_z + math.sin(t_h_rad) * turn_radius,
+        r = turn_radius,
+        dir = "right"
+      },
+    ]
+  else
+    end_centers = [
+      {
+        x = t_x - math.cos(t_h_rad) * turn_radius,
+        z = t_z - math.sin(t_h_rad) * turn_radius,
+        r = 0,
+        dir = ""
+      }
+    ]
+  end
+  
+  local path_candidates = []
+
+  for si = 1, 2 do
+    for ei = 1, 2 do
+      local x_1 = start_centers[si].x
+      local y_1 = start_centers[si].y
+      local r_1 = start_centers[si].r
+      local dir_1 = start_centers[si].dir
+      local x_2 = start_centers[ei].x
+      local y_2 = start_centers[ei].y
+      local r_2 = start_centers[si].r
+      local dir_2 = start_centers[ei].dir
+      local tangent = find_circles_tangent(x_1, y_1, r_1, dir_1, x_2, y_2, r_2, dir_2)
+      if tangent then
+        local t_heading = compute_heading(tangent.x_2 - tangent.x_1, tangent.y_2 - tangent.y_1)
+        local p = [
+          {
+            dir = dir_1,
+            from = h,
+            to = t_heading,
+            x = x_1,
+            y = y_1
+          },
+          tangent,
+          {
+            dir = dir_2,
+            from = t_heading,
+            to = t_h,
+            x = x_2,
+            y = y_2
+          }
+        ]
+        table.insert(1, p)
+      end
+    end
+  end
+
+  local shortest_index = 1
+  local shortest_length = find_length(path_candidates[1])
+
+  for i=2, len(path_candidates) do
+    local length = find_length(path_candidates[i])
+    if length < shortest_length then
+      shortest_index = i
+      shortest_length = length
+    end
+  end
+
+  return path_candidates[shortest_index]
+end
+
+local function find_shortest_distace(x, z, path)
+  local d_x = x - path[1].x
+  local d_z = z - path[1].z
+  local d = math.sqrt(d_x*d_x + d_z*d_z)
+
+  local shortest_dist = d - turn_radius
+  local dir = path[1].dir
+
+  if len(path) == 3 then
+    d_x = x - path[3].x
+    d_z = z - path[3].z
+    d = math.sqrt(d_x*d_x + d_z*d_z)
+
+    if d - turn_radius < shortest_dist then
+      shortest_dist = d - turn_radius
+      dir = path[3].dir
+    end
+  end
+
+  local v_x = path[2].x_2 - path[2].x_1
+  local v_y = path[2].y_2 - path[2].y_1
+  local v = math.sqrt(v_x*v_x + v_y*v_y)
+
+  local p_x = x - path[2].x_1
+  local p_y = y - path[2].y_1
+  local p = math.sqrt(p_x*p_x + p_y*p_y)
+
+  local a = math.acos((v_x * p_x + v_y * p_y)/(v*p))
+  local t = p * math.sin(a)
+
+  if t < shortest_dist then
+    shortest_dist = t
+    dir = ""
+  end
+
+  return shortest_dist, dir
+end
+
+local function navigate(target_x, target_z, target_heading)
+  local current_x, current_y, current_z, dev = gps.locate()
+  local last_x = current_x
+  local last_z = current_z
+  ctl_forward(true)
+  sleep(1)
+  current_x, current_y, current_z, dev = gps.locate()
+  local arrived = false
+  local heading = compute_heading(current_x - last_x, current_z - last_z)
+  local path = compute_path(current_x, current_z, heading, target_x, target_z, target_heading)
+  while not arrived do
+    sleep(0.05)
+    current_x, current_y, current_z, dev = gps.locate()
+    local delta_x = current_x - last_x
+    local delta_z = current_z - last_z
+    local delta_l = math.sqrt(delta_x * delta_x + delta_z * delta_z)
+    local speed = delta_l * 20
+
+    local dev, dir = find_shortest_distace(current_x, current_z, path)
+    if dev > max_allowed_deviation then
+      path = compute_path(current_x, current_z, heading, target_x, target_z, target_heading)
+      dev, dir = find_shortest_distace(current_x, current_z, path)
+    end
+
+    ctl_left(dir == "left")
+    ctl_right(dir == "right")
+    
+    if delta_l > 0 then
+      heading = compute_heading(delta_x, delta_z)
+    end
+    
+    ctl_forward(delta_l > breaking_distance)
+    arrived = speed < 0.1
+  end
+  ctl_forward(false)
+  ctl_left(false)
+  ctl_right(false)
 end
