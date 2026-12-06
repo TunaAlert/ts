@@ -218,14 +218,14 @@ local function locate(_fix_count, _timeout, _debug)
           table.insert(fixes, fix)
         end
       else
-        missed_events.insert(evt)
+        table.insert(missed_events, evt)
       end
     elseif e == "timer" then
       if p1 == timeout then
         break
       end
     else
-      missed_events.insert(evt)
+      table.insert(missed_events, evt)
     end
   end
 
