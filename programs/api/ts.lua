@@ -133,8 +133,8 @@ local function install(program, repo, forceDependencies)
     local yamlUrl = nil
     local fileUrlGetter = nil
     if repo.type == "github" then
-        yamlUrl = ("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/ts/%s.yaml"):format(repo.owner, repo.repo, repo.branch, program)
-        fileUrlGetter = function(r, f) return ("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/%s"):format(r.owner, r.repo, r.branch, f) end
+        yamlUrl = ("https://api.github.com/repos/%s/%s/contents/ts/%s.yaml?ref=%s"):format(repo.owner, repo.repo, program, repo.branch)
+        fileUrlGetter = function(r, f) return ("https://api.github.com/repos/%s/%s/contents/%s?ref=%s"):format(r.owner, r.repo, f, r.branch) end
     elseif repo.type == "url" then
         yamlUrl = ("%s/ts/%s.yaml"):format(repo.url, program)
         fileUrlGetter = function(r, f) return ("%s/%s"):format(r.url, f) end
@@ -142,7 +142,7 @@ local function install(program, repo, forceDependencies)
         print("Unknown repo type " .. tostring(repo.type))
         return false
     end
-    local request = http.get(yamlUrl)
+    local request = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft"})
     if request == nil then
         print("Couldn't fetch program data")
         return false
@@ -191,7 +191,7 @@ local function install(program, repo, forceDependencies)
     
     local startupFile = nil
     for i, file in pairs(data.files) do
-        request = http.get(fileUrlGetter(repo, file))
+        request = http.get(fileUrlGetter(repo, file), {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft"})
         if request ~= nil then
             local handle = io.open(file, "w")
             handle:write(request.readAll())
