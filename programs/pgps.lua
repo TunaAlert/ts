@@ -201,9 +201,12 @@ local function locate(_fix_count, _timeout, _debug)
   local timeout = os.startTimer(_timeout or 2)
 
   modem.transmit(gps.CHANNEL_GPS, os.getComputerID(), "PING")
-    
+  
+  local missed_events = {}
+
   while #fixes < _fix_count do
-    local e, p1, p2, p3, p4, p5 = os.pullEvent()
+    local evt = {os.pullEvent()}
+    local e, p1, p2, p3, p4, p5 = table.unpack(evt)
     if e == "modem_message" then
       local side, channel, reply_channel, message, distance = p1, p2, p3, p4, p5
       if side == modem_side and channel == os.getComputerID() and reply_channel == gps.CHANNEL_GPS and distance then
@@ -214,12 +217,20 @@ local function locate(_fix_count, _timeout, _debug)
           end
           table.insert(fixes, fix)
         end
+      else
+        missed_events.insert(evt)
       end
     elseif e == "timer" then
       if p1 == timeout then
         break
       end
+    else
+      missed_events.insert(evt)
     end
+  end
+
+  for i, evt in pairs(missed_events) do
+    os.queueEvent(table.unpack(evt))
   end
   
   if _debug then
