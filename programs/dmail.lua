@@ -1275,6 +1275,8 @@ dmailDisplayMenu = function()
             if y == 1 then
                 if x <= 6 then
                     menuButtons[1][1]()
+                elseif x >= termWidth-7 then
+                    menuButtons[1][2]()
                 end
             elseif y >= pos[2] and y < pos[2] + size[2] then
                 local lineClicked = y - pos[2] + 2 + scroll
