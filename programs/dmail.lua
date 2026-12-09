@@ -1221,9 +1221,9 @@ dmailDisplayMenu = function()
             end,
             function()
                 nextMenu = function ()
-                    composeDmailMenu("Re: " .. selectedMessage.subject, tostring(selectedMessage.sender))
+                    return composeDmailMenu("Re: " .. selectedMessage.subject, tostring(selectedMessage.sender))
                 end
-                
+                selectedDmail = 0
             end
         }
     }
@@ -1319,20 +1319,20 @@ dmailDisplayMenu = function()
     return nextMenu
 end
 
-composeDmailMenu = function(subject, recipient)
-    if subject == nil then
-        subject = ""
+composeDmailMenu = function(pre_subject, pre_recipient)
+    if pre_subject == nil then
+        pre_subject = ""
     end
-    if recipient == nil then
-        recipient = ""
+    if pre_recipient == nil then
+        pre_recipient = ""
     end
     attachmentList.setVisible(false)
     local nextMenu = nil
     scroll = 0
 
     composedMessage = {
-        subject = subject,
-        recipient = recipient,
+        subject = pre_subject,
+        recipient = pre_recipient,
         body = "",
         lines = {"\n"},
         attachments = {}
@@ -1439,7 +1439,7 @@ composeDmailMenu = function(subject, recipient)
 
     menuButtonSelected = {0, 0}
 
-    removeEmptyAttachments = function()
+    local removeEmptyAttachments = function()
         local removedIndecies = {}
         for i, attachment in ipairs(composedMessage.attachments) do
             if not attachmentList.isVisible() or i ~= menuButtonSelected[1] - 3 then
