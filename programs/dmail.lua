@@ -627,12 +627,23 @@ local function composeDmail()
         term.setTextColor(colors.green)
         term.write(nameOrID(composedMessage.recipient))
     elseif type(composedMessage.recipient) == "string" and #composedMessage.recipient > 0 then
-        if IdFromName(composedMessage.recipient) > 0 then
-            term.setTextColor(colors.green)
-        else
-            term.setTextColor(colors.red)
+        local recipients = {}
+        for r in string.gmatch(composedMessage.recipient, "([^,])") do
+            recipients[#recipients+1] = r
         end
-        term.write(composedMessage.recipient)
+        for i = 1, #recipients do
+            local r = recipients[i]
+            if IdFromName(r) > 0 then
+                term.setTextColor(colors.green)
+            else
+                term.setTextColor(colors.red)
+            end
+            term.write(r)
+            term.setTextColor(colors.white)
+            if i < #recipients then
+                term.write(", ")
+            end
+        end
     else
         term.setTextColor(colors.gray)
         term.write("recipient")
@@ -1376,9 +1387,12 @@ composeDmailMenu = function(pre_subject, pre_recipient)
                 scroll = 0
             end,
             function()
-                local recipient = IdFromName(composedMessage.recipient)
-                if recipient > 0 then
-                    local status = dmail.send(config.mainServer, recipient, composedMessage.subject, composedMessage.body, composedMessage.attachments)
+                local recipients = {}
+                for r in string.gmatch(composedMessage.recipient, "([^,]+)") do
+                    recipients[#recipients+1] = IdFromName(r)
+                end
+                if #recipients > 0 then
+                    local status = dmail.send(config.mainServer, recipients, composedMessage.subject, composedMessage.body, composedMessage.attachments)
                     if status[1] ~= dmail.SUCCESS then
                         popUp = PopUp.new()
                         popUp.title = "Dmail not Sent"
