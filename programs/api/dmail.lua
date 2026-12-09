@@ -1,7 +1,11 @@
 local ftp = require("/programs/api/ftp")
 
 local function send(server, recipient, subject, body, attachments)
-    local mail_id = ("%s %d %d"):format(os.date("%Y-%m-%d %H-%M-%S"), os.getComputerID(), recipient)
+    local recipient_string = tostring(recipient)
+    if type(recipient) == "table" then
+        recipient_string = table.concat(recipient, ",")
+    end
+    local mail_id = ("%s %d %s"):format(os.date("%Y-%m-%d %H-%M-%S"), os.getComputerID(), recipient_string)
     local mailFile = ("/.data/dmail/outbox/%s.mail"):format(mail_id)
     local handle = io.open(mailFile, "w")
     handle:write(("server:%d\n"):format(server))
@@ -14,10 +18,19 @@ local function send(server, recipient, subject, body, attachments)
     handle:close()
 
     local status = {}
+
+    local recipient_list = {}
+    if type(recipient) == "number" then
+        recipient_list[#recipient_list+1] = recipient
+    elseif type(recipient) == "table" then
+        recipient_list = recipient
+    end
     
-    status[#status + 1] = ftp.push(server, mailFile, ("%d/inbox/%s.mail"):format(recipient, mail_id))
-    for i, attachment in ipairs(attachments) do
-        status[#status + 1] = ftp.push(server, attachment, ("%d/attachments/%s/%s"):format(recipient, mail_id, fs.getName(attachment)))
+    for rec in recipient_list do
+        status[#status + 1] = ftp.push(server, mailFile, ("%d/inbox/%s.mail"):format(rec, mail_id))
+        for i, attachment in ipairs(attachments) do
+            status[#status + 1] = ftp.push(server, attachment, ("%d/attachments/%s/%s"):format(rec, mail_id, fs.getName(attachment)))
+        end
     end
     return status
 end
@@ -139,4 +152,4 @@ return {
     UNKNOWN_RESPONSE = ftp.UNKNOWN_RESPONSE,
     NO_RESPONSE = ftp.NO_RESPONSE,
     ACCESS_DENIED = ftp.ACCESS_DENIED
-    }
+}
