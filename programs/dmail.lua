@@ -1221,9 +1221,9 @@ dmailDisplayMenu = function()
             end,
             function()
                 nextMenu = function ()
-                    composeDmailMenu("Re: " .. selectedMessage.subject, selectedMessage.sender)
+                    composeDmailMenu("Re: " .. selectedMessage.subject, tostring(selectedMessage.sender))
                 end
-                selectedDmail = 0
+                
             end
         }
     }

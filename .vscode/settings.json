@@ -4,6 +4,7 @@
         "fs",
         "term",
         "shell",
-        "colors"
+        "colors",
+        "keys"
     ]
 }
