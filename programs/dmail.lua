@@ -628,7 +628,7 @@ local function composeDmail()
         term.write(nameOrID(composedMessage.recipient))
     elseif type(composedMessage.recipient) == "string" and #composedMessage.recipient > 0 then
         local recipients = {}
-        for r in string.gmatch(composedMessage.recipient, "([^,]+)") do
+        for r in string.gmatch(composedMessage.recipient, "([^,]*)") do
             recipients[#recipients+1] = r
         end
         for i = 1, #recipients do
@@ -641,7 +641,7 @@ local function composeDmail()
             term.write(r)
             term.setTextColor(colors.white)
             if i < #recipients then
-                term.write(", ")
+                term.write(",")
             end
         end
     else
