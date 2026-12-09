@@ -628,6 +628,7 @@ local function composeDmail()
         term.write(nameOrID(composedMessage.recipient))
     elseif type(composedMessage.recipient) == "string" and #composedMessage.recipient > 0 then
         local recipients = {}
+        local endsWithComma = string.sub(composedMessage.recipient, #composedMessage.recipient) == ","
         for r in string.gmatch(composedMessage.recipient, "([^,]+)") do
             recipients[#recipients+1] = r
         end
@@ -639,8 +640,12 @@ local function composeDmail()
                 term.setTextColor(colors.red)
             end
             term.write(r)
+            if i == #recipients and menuButtonSelected[1] == 3 and menuButtonSelected[2] == #composedMessage.recipient and not endsWithComma then
+                term.setTextColor(colors.gray)
+                term.write("...")
+            end
             term.setTextColor(colors.white)
-            if i < #recipients or string.sub(composedMessage.recipient, #composedMessage.recipient) == "," then
+            if i < #recipients or endsWithComma then
                 term.write(",")
             end
         end
