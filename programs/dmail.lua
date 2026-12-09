@@ -497,10 +497,17 @@ local function displayDmail()
     term.setCursorPos(1, 1)
     term.clearLine()
     term.setTextColor(colors.yellow)
-    if menuButtonSelected[1] == 1 then
+    if menuButtonSelected[1] == 1 and menuButtonSelected[2] == 1 then
         term.blit("[Back]", "144441", "ffffff")
     else
         term.write("[Back]")
+    end
+    term.setCursorPos(termWidth - 7, 1)
+    term.setTextColor(colors.yellow)
+    if menuButtonSelected[1] == 1 and menuButtonSelected[2] == 2 then
+        term.blit("[Reply]", "1444441", "fffffff")
+    else
+        term.write("[Reply]")
     end
     term.setCursorPos(1, 2)
     term.clearLine()
@@ -1211,6 +1218,12 @@ dmailDisplayMenu = function()
             function()
                 nextMenu = dmailListMenu
                 selectedDmail = 0
+            end,
+            function()
+                nextMenu = function ()
+                    composeDmailMenu("Re: " .. selectedMessage.subject, selectedMessage.sender)
+                end
+                selectedDmail = 0
             end
         }
     }
@@ -1306,14 +1319,20 @@ dmailDisplayMenu = function()
     return nextMenu
 end
 
-composeDmailMenu = function()
+composeDmailMenu = function(subject, recipient)
+    if subject == nil then
+        subject = ""
+    end
+    if recipient == nil then
+        recipient = ""
+    end
     attachmentList.setVisible(false)
     local nextMenu = nil
     scroll = 0
 
     composedMessage = {
-        subject = "",
-        recipient = "",
+        subject = subject,
+        recipient = recipient,
         body = "",
         lines = {"\n"},
         attachments = {}
