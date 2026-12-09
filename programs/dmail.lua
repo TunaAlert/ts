@@ -247,6 +247,15 @@ local function writeNoPush(redirect, text)
     return lines
 end
 
+local function autocomplete(name)
+    for contact in ipairs(contacts) do
+        if string.sub(contact.name, 1, #name) == name then
+            return string.sub(contact.name, #name+1)
+        end
+    end
+    return ""
+end
+
 local function drawLoadingLoop()
     bufferWindow.setVisible(true)
     bufferWindow.reposition(termWidth/2-5, termHeight/2-4, 12, 8)
@@ -640,9 +649,9 @@ local function composeDmail()
                 term.setTextColor(colors.red)
             end
             term.write(r)
-            if i == #recipients and menuButtonSelected[1] == 3 and menuButtonSelected[2] == #composedMessage.recipient and not endsWithComma then
+            if i == #recipients and menuButtonSelected[1] == 3 and menuButtonSelected[2] == #composedMessage.recipient+1 and not endsWithComma then
                 term.setTextColor(colors.gray)
-                term.write("...")
+                term.write(autocomplete(r))
             end
             term.setTextColor(colors.white)
             if i < #recipients or endsWithComma then
