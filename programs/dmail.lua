@@ -1637,6 +1637,15 @@ composeDmailMenu = function(pre_subject, pre_recipient)
                         if menuButtonSelected[2] <= #composedMessage.recipient then
                             composedMessage.recipient = string.sub(composedMessage.recipient, 1, menuButtonSelected[2] - 1) .. string.sub(composedMessage.recipient, menuButtonSelected[2] + 1)
                         end
+                    elseif key == keys.tab then
+                        if menuButtonSelected[2] == #composedMessage.recipient + 1 and string.sub(composedMessage.recipient, #composedMessage.recipient) then
+                            local last_contact = string.match(composedMessage.recipient, "([^,]+)$")
+                            if last_contact ~= nil and last_contact ~= "" then
+                                local completion = autocomplete(last_contact)
+                                composedMessage.recipient = composedMessage.recipient .. completion
+                                menuButtonSelected[2] = menuButtonSelected[2] + #completion
+                            end
+                        end
                     end
                 elseif menuButtonSelected[1] >= 4 then
                     if attachmentList.isVisible() then
