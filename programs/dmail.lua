@@ -248,7 +248,7 @@ local function writeNoPush(redirect, text)
 end
 
 local function autocomplete(name)
-    for contact in ipairs(contacts) do
+    for i, contact in ipairs(contacts) do
         if string.sub(contact.name, 1, #name) == name then
             return string.sub(contact.name, #name+1)
         end
