@@ -15,8 +15,8 @@ local function versionEqualOrHigher(installed, required)
     end
 
     for i = 1, #rparts, 1 do
-        inum = tonumber(iparts[i] or 0)
-        rnum = tonumber(rparts[i])
+        local inum = tonumber(iparts[i] or 0)
+        local rnum = tonumber(rparts[i])
         if inum < rnum then
             return false
         elseif inum > rnum then
@@ -89,12 +89,14 @@ local function getInstalledPrograms()
     local programList = {}
     for i, file in pairs(fileList) do
         local data = yaml.load("/ts/" .. file)
-        local info = {
-            command = string.sub(file, 1, #file-5),
-            name = data.name or string.sub(file, 1, #file-5),
-            description = data.description or ""
-        }
-        programList[#programList+1] = info
+        if data ~= nil then
+            local info = {
+                command = string.sub(file, 1, #file-5),
+                name = data.name or string.sub(file, 1, #file-5),
+                description = data.description or ""
+            }
+            programList[#programList+1] = info
+        end
     end
     return programList
 end
@@ -222,7 +224,7 @@ local function remove(program)
             file = fs.getDir(file)
             while file ~= "" and #fs.list(file) == 0 do
                 fs.delete(file)
-                file = getDir(file)
+                file = fs.getDir(file)
             end
         end
     end
