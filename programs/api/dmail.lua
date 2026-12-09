@@ -26,7 +26,7 @@ local function send(server, recipient, subject, body, attachments)
         recipient_list = recipient
     end
     
-    for rec in recipient_list do
+    for i, rec in ipairs(recipient_list) do
         status[#status + 1] = ftp.push(server, mailFile, ("%d/inbox/%s.mail"):format(rec, mail_id))
         for i, attachment in ipairs(attachments) do
             status[#status + 1] = ftp.push(server, attachment, ("%d/attachments/%s/%s"):format(rec, mail_id, fs.getName(attachment)))
