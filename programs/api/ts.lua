@@ -151,9 +151,11 @@ local function install(program, repo, flags)
         print("Unknown repo type " .. tostring(repo.type))
         return false
     end
-    local request = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft"})
+    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft"})
     if request == nil then
         print("Couldn't fetch program data")
+        print("  Status " .. tostring(err))
+        print("  " .. response.readAll())
         return false
     end
     local data = yaml.parse(request.readAll())
