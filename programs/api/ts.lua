@@ -1,7 +1,7 @@
 local yaml = require("/programs/api/yaml")
 local json = require("/programs/api/json")
 
-local github_token = ""
+local github_token = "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"
 
 local function versionEqualOrHigher(installed, required)
     local iparts = {}
