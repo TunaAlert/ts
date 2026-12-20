@@ -61,7 +61,7 @@ if cmd == "install" then
         flags = arg[2]:sub(2)
         offset = 1
     end
-    if #arg < 3 then
+    if #arg < 2 + offset then
         usage()
         return
     end
