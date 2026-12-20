@@ -117,7 +117,9 @@ local function findRepoForProgram(program)
     return nil
 end
 
-local function install(program, repo, forceDependencies)
+local function install(program, repo, flags)
+    local forceDependencies = string.match(flags, "y") ~= nil
+    local realtime_method = string.match(flags, "r") ~= nil
     print("Installing program " .. program)
     if repo == nil then
         repo = findRepoForProgram(program)
@@ -135,8 +137,13 @@ local function install(program, repo, forceDependencies)
     local yamlUrl = nil
     local fileUrlGetter = nil
     if repo.type == "github" then
-        yamlUrl = ("https://api.github.com/repos/%s/%s/contents/ts/%s.yaml?ref=%s"):format(repo.owner, repo.repo, program, repo.branch)
-        fileUrlGetter = function(r, f) return ("https://api.github.com/repos/%s/%s/contents/%s?ref=%s"):format(r.owner, r.repo, f, r.branch) end
+        if realtime_method then
+            yamlUrl = ("https://api.github.com/repos/%s/%s/contents/ts/%s.yaml?ref=%s"):format(repo.owner, repo.repo, program, repo.branch)
+            fileUrlGetter = function(r, f) return ("https://api.github.com/repos/%s/%s/contents/%s?ref=%s"):format(r.owner, r.repo, f, r.branch) end
+        else
+            yamlUrl = ("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/ts/%s.yaml"):format(repo.owner, repo.repo, repo.branch, program)
+            fileUrlGetter = function(r, f) return ("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/%s"):format(r.owner, r.repo, r.branch, f) end
+        end
     elseif repo.type == "url" then
         yamlUrl = ("%s/ts/%s.yaml"):format(repo.url, program)
         fileUrlGetter = function(r, f) return ("%s/%s"):format(r.url, f) end
@@ -188,7 +195,7 @@ local function install(program, repo, forceDependencies)
     yaml.save(data, ("/ts/%s.yaml"):format(program))
     
     for i, dependency in pairs(unmetDependencies) do
-        install(dependency.program, findRepoForProgram(dependency.program), true)
+        install(dependency.program, findRepoForProgram(dependency.program), "y")
     end
     
     local startupFile = nil
@@ -241,17 +248,17 @@ local function remove(program)
     return true
 end
 
-local function upgrade()
+local function upgrade(flags)
     local fileList = fs.list("/ts/")
     for i, file in pairs(fileList) do
         local data = yaml.load("/ts/" .. file)
         local program = string.sub(file, 1, #file-5)
-        install(program, data.repo)
+        install(program, data.repo, flags)
     end
 end
 
 local function update()
-    install("ts")
+    install("ts", nil, "y")
 end
 
 local function reposEqual(a, b)

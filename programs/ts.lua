@@ -32,12 +32,15 @@ end
 local ts = require("/programs/api/ts")
 
 local function usage()
-    print("usage: ts install <program> [-github <owner> <repo> <branch> | -url <rurl>]")
+    print("usage: ts install [-<flags>] <program> [-github <owner> <repo> <branch> | -url <rurl>]")
     print("  or   ts remove <program>")
-    print("  or   ts upgrade")
+    print("  or   ts upgrade [-<flags>]")
     print("  or   ts update")
     print("  or   ts list [programs | repos]")
     print("  or   ts config <repo-add | repo-remove> <-github <owner> <repo> <branch> | -url <url>>")
+    print("flags:")
+    print("  -y   install all dependencies")
+    print("  -r   install using realtime method")
 end
 
 if #arg < 1 then
@@ -52,35 +55,45 @@ if cmd == "install" then
         usage()
         return
     end
-    local program = arg[2]
+    local flags = ""
+    local offset = 0
+    if arg[2]:sub(1, 1) == "-" then
+        flags = arg[2]:sub(2)
+        offset = 1
+    end
+    if #arg < 3 then
+        usage()
+        return
+    end
+    local program = arg[2 + offset]
     local repo = nil
-    if #arg > 2 then
+    if #arg > 2 + offset then
         if arg[3] == "-github" then
-            if #arg ~= 6 then
+            if #arg ~= 6 + offset then
                 usage()
                 return
             end
             repo = {
                 type = "github",
-                owner = arg[4],
-                repo = arg[5],
-                branch = arg[6],
+                owner = arg[4 + offset],
+                repo = arg[5 + offset],
+                branch = arg[6 + offset],
             }
         elseif arg[3] == "-url" then
-            if #arg ~= 4 then
+            if #arg ~= 4 + offset then
                 usage()
                 return
             end
             repo = {
                 type = "url",
-                url = arg[4]
+                url = arg[4 + offset]
             }
         else
             usage()
             return
         end
     end
-    ts.install(program, repo)
+    ts.install(program, repo, flags)
 elseif cmd == "remove" then
     if #arg ~= 2 then
         usage()
@@ -89,11 +102,20 @@ elseif cmd == "remove" then
     local program = arg[2]
     ts.remove(program)
 elseif cmd == "upgrade" then
-    if #arg ~= 1 then
+    if #arg > 2 then
         usage()
         return
     end
-    ts.upgrade()
+    local flags = ""
+    if #arg == 2 then
+        if arg[2]:sub(1, 1) == "-" then
+            flags = arg[2]:sub(2)
+        else
+            usage()
+            return
+        end
+    end
+    ts.upgrade(flags)
 elseif cmd == "update" then
     if #arg ~= 1 then
         usage()
