@@ -193,14 +193,22 @@ local function install(program, repo, forceDependencies)
     
     local startupFile = nil
     for i, file in pairs(data.files) do
-        request = http.get(fileUrlGetter(repo, file), {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft"})
+        local from, to
+        if type(file) == "table" then
+            from = file["file"]
+            to = file["as"]
+        else
+            from = tostring(file)
+            to = tostring(file)
+        end
+        request = http.get(fileUrlGetter(repo, from), {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft"})
         if request ~= nil then
-            local handle = io.open(file, "w")
+            local handle = io.open(to, "w")
             handle:write(request.readAll())
             handle:close()
             request.close()
-            if string.find(file, "^/?startup/") then
-                startupFile = file
+            if string.find(to, "^/?startup/") then
+                startupFile = to
             end
         end
     end
