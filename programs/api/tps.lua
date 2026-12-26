@@ -60,8 +60,10 @@ local function save_meter(meter, file)
     end
     if not fs.isDir(file) then
         local m = {
-            meter.start_gt,
-            meter.start_rt
+            start = {
+                gt = meter.start_gt,
+                rt = meter.start_rt
+            }
         }
         json.save(m, file)
     end
