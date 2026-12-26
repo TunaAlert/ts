@@ -1,0 +1,10 @@
+name: TPS Tool
+version: 0.1.0
+description: Tool for tracking TPS on a Server
+files:
+  - programs/tps-tool.lua
+  - programs/api/tps.lua
+  - startup/tps-tool.lua
+dependencies:
+  - program: json
+    version: 0.2.1

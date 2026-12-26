@@ -1,0 +1,64 @@
+local tps = require("/programs/api/tps")
+
+local function usage()
+    print("Usage:")
+    print("  tps now      or")
+    print("  tps track    or")
+    print("  tps start    or")
+    print("  tps stop     ")
+end
+
+local function track()
+    local stop = false
+    local meter = tps.start()
+    while not stop do
+        local timer = os.startTimer(0.5)
+        local event
+        repeat
+            event = {os.pullEvent()}
+        until (event[1] == "timer" and event[2] == timer) or event[1] == "key"
+        os.cancelTimer(timer)
+        stop = event[1] == "key"
+        if not stop then
+            local tps = meter.read()
+            meter.reset()
+            local cpx, cpy = term.getCursorPos()
+            term.setCursorPos(1, cpy)
+            term.clearLine()
+            term.write(("%.2f"):format(tps))
+        end
+    end
+end
+
+local function start_measurement()
+    local meter = tps.start()
+    tps.save_meter(meter, "/tmp/tps.json")
+end
+
+local function stop_measurement()
+    local meter = tps.load_meter("/tmp/tps.json")
+    if meter == nil then
+        print("No meter running")
+    else
+        local tps = meter.read()
+        print(("Tps: %.2f"):format(tps))
+        fs.delete("/tmp/tps.json")
+    end
+end
+
+if #arg == 1 then
+    if arg[1] == "now" then
+        print(("%.2f"):format(tps.live))
+    elseif arg[1] == "track" then
+        track()
+    elseif arg[1] == "start" then
+        start_measurement()
+    elseif arg[1] == "start" then
+        stop_measurement()
+    end
+elseif #arg == 2 then
+    --TMP
+    usage()
+else
+    usage()
+end
