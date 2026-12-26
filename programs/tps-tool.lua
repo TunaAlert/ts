@@ -41,19 +41,19 @@ local function stop_measurement()
         print("No meter running")
     else
         local tps = meter.read()
-        print(("Tps: %.2f"):format(tps))
+        print(("tps: %.2f"):format(tps))
         fs.delete("/tmp/tps.json")
     end
 end
 
 if #arg == 1 then
     if arg[1] == "now" then
-        print(("%.2f"):format(tps.live))
+        print(("%.2f"):format(tps.live()))
     elseif arg[1] == "track" then
         track()
     elseif arg[1] == "start" then
         start_measurement()
-    elseif arg[1] == "start" then
+    elseif arg[1] == "stop" then
         stop_measurement()
     end
 elseif #arg == 2 then
