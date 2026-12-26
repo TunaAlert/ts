@@ -36,6 +36,7 @@ local function track()
         term.setCursorPos(1, pos[2]-i)
         term.clearLine()
     end
+    term.setCursorPos(1, pos[2]-lines+1)
 end
 
 local function start_measurement()
