@@ -11,10 +11,11 @@ end
 local function track()
     local stop = false
     local meter = tps.start()
+    local tps_pos = {term.getCursorPos()}
     print("--.--")
     print("Press any key to stop tracking")
-    local cp = {term.getCursorPos()}
-    term.setCursorPos(1, cp[2]-3)
+    local end_pos = {term.getCursorPos()}
+    term.setCursorPos(1, tps_pos[2])
     while not stop do
         local timer = os.startTimer(0.5)
         local event
@@ -26,12 +27,12 @@ local function track()
         if not stop then
             local tps = meter.read()
             meter.reset()
-            term.setCursorPos(1, cp[2]-3)
+            term.setCursorPos(1, tps_pos[2])
             term.clearLine()
             term.write(("%.2f"):format(tps))
         end
     end
-    term.setCursorPos(1, cp[2])
+    term.setCursorPos(1, end_pos[2])
     term.clearLine()
 end
 
