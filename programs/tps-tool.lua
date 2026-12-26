@@ -45,8 +45,8 @@ local function stop_measurement()
     if meter == nil then
         print("No meter running")
     else
-        local tps = meter.read()
-        print(("tps: %.2f"):format(tps))
+        local tps, time = meter.read()
+        print(("tps: %.2f over %.1f seconds"):format(tps, time))
         fs.delete("/tmp/tps.json")
     end
 end

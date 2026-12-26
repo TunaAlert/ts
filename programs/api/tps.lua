@@ -11,7 +11,7 @@ local function read_meter(meter)
     local rt = os.epoch("utc")
     local delta_gt = (gt - meter.start_gt) / 72000
     local delta_rt = (rt - meter.start_rt) / 1000
-    return 20 * delta_gt / delta_rt
+    return 20 * delta_gt / delta_rt, delta_rt
 end
 
 local function reset_meter(meter)
