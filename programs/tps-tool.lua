@@ -32,8 +32,10 @@ local function track()
             term.write(("%.2f"):format(tps))
         end
     end
-    term.setCursorPos(1, pos[2])
-    term.clearLine()
+    for i = lines-1, 0, -1 do
+        term.setCursorPos(1, pos[2]-i)
+        term.clearLine()
+    end
 end
 
 local function start_measurement()
