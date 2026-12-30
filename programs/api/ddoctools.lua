@@ -294,8 +294,6 @@ local function as_pages(document, columns, rows)
     ---@type ddoc.Page[]
     local pages = {}
 
-    local json = require("/programs/api/json")
-
     local command_index = 1
     while command_index <= #low_level_commands do
         local next_command = low_level_commands[command_index]
@@ -315,11 +313,6 @@ local function as_pages(document, columns, rows)
         local follow_commands = {table.unpack(low_level_commands, command_index)}
 
         local parts, executed, prefix = run_commands(follow_commands, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
-
-        print("executed", executed, "commands")
-        print("commands:", json.encode(follow_commands))
-        print("parts:", json.encode(parts))
-        print("prefix:", json.encode(prefix))
 
         table.move(page_footer.parts, 1, #page_footer.parts, #parts + 1, parts)
         ---@type ddoc.Page
