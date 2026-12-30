@@ -313,11 +313,12 @@ local function as_pages(document, columns, rows)
 
         local page_footer = parse_footer(document_footer, columns, rows, #pages, chapter_number, chapter_title)
         
-        local parts, executed, prefix = run_commands({table.unpack(low_level_commands, 1)}, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
+        local parts, executed, prefix = run_commands({table.unpack(low_level_commands, command_index)}, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
 
+        table.move(page_footer.parts, 1, #page_footer.parts, #parts, parts)
         ---@type ddoc.Page
         local page_draft = {
-            parts = {table.unpack(parts), table.unpack(page_footer.parts)}
+            parts = parts
         }
         
         command_index = command_index + executed
@@ -338,11 +339,11 @@ local function as_pages(document, columns, rows)
                     spans = {}
                 }
             end
-            p.spans = {table.unpack(p.spans), table.unpack(part.spans)}
+            table.move(part.spans, 1, #part.spans, #p.spans, p.spans)
             colored_parts[part.color] = p
         end
         for _, part in pairs(colored_parts) do
-            page.parts = {table.unpack(page.parts), part}
+            page.parts[#page.parts+1] = part
         end
         pages[#pages+1] = page
     end
