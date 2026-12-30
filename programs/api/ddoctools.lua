@@ -96,8 +96,10 @@ local function run_commands(commands, columns, rows, pagenumber, chapternumber, 
             r = r+1
             c = 1
             broke_page = r > rows
+            cmd = cmd + 1
         elseif current[1] == "pagebreak" then
             broke_page = true
+            cmd = cmd + 1
         elseif current[1] == "pagenumber" then
             literal = tostring(pagenumber)
         elseif current[1] == "set" then
@@ -106,6 +108,7 @@ local function run_commands(commands, columns, rows, pagenumber, chapternumber, 
             elseif current[2] == "color" then
                 color = current[3]
             end
+            cmd = cmd + 1
         elseif current[1] == "write" then
             literal = current[2]
         end
@@ -215,13 +218,10 @@ local function run_commands(commands, columns, rows, pagenumber, chapternumber, 
                 end
             end
             
-            if written > 0 and broke_page then
+            if written > 0 then
                 cmd = cmd + 1
             end
             color_parts[color] = part
-        end
-        if not broke_page then
-            cmd = cmd+1
         end
     end
 
