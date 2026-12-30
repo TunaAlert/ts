@@ -295,7 +295,6 @@ local function as_pages(document, columns, rows)
 
     local command_index = 1
     while command_index <= #low_level_commands do
-        sleep(0.05)
         local next_command = low_level_commands[command_index]
         if not next_command then
             return pages
@@ -312,7 +311,7 @@ local function as_pages(document, columns, rows)
         
         local parts, executed, prefix = run_commands({table.unpack(low_level_commands, command_index)}, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
 
-        table.move(page_footer.parts, 1, #page_footer.parts, #parts, parts)
+        table.move(page_footer.parts, 1, #page_footer.parts, #parts + 1, parts)
         ---@type ddoc.Page
         local page_draft = {
             parts = parts
@@ -336,7 +335,7 @@ local function as_pages(document, columns, rows)
                     spans = {}
                 }
             end
-            table.move(part.spans, 1, #part.spans, #p.spans, p.spans)
+            table.move(part.spans, 1, #part.spans, #p.spans + 1, p.spans)
             colored_parts[part.color] = p
         end
         for _, part in pairs(colored_parts) do
