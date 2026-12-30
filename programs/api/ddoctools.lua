@@ -75,7 +75,7 @@ end
 ---@return ddoc.Page.Part[], integer executed_commands, table? prefix
 local function run_commands(commands, columns, rows, pagenumber, chapternumber, chaptertitle)
     local color_parts = {}
-    local cmd = 0
+    local cmd = 1
     local broke_page = false
     local prefix = nil
 
@@ -85,8 +85,6 @@ local function run_commands(commands, columns, rows, pagenumber, chapternumber, 
     local r, c = 1, 1
 
     while cmd <= #commands and not broke_page do
-        cmd = cmd+1
-
         local current = commands[cmd]
         local literal = ""
 
@@ -222,6 +220,9 @@ local function run_commands(commands, columns, rows, pagenumber, chapternumber, 
             end
             color_parts[color] = part
         end
+        if not broke_page then
+            cmd = cmd+1
+        end
     end
 
     ---@type ddoc.Page.Part[]
@@ -315,7 +316,8 @@ local function as_pages(document, columns, rows)
 
         local parts, executed, prefix = run_commands(follow_commands, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
 
-        print("executed", executed, "commands of", #follow_commands)
+        print("executed", executed, "commands")
+        print("commands:", json.encode(follow_commands))
         print("parts:", json.encode(parts))
         print("prefix:", json.encode(prefix))
 
