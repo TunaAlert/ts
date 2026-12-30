@@ -217,6 +217,100 @@ local function pagenumber(align)
     }
 end
 
+--- Encodes the given ddoc to a string
+---@param ddoc ddoc
+---@return string
+local function encode(ddoc)
+    local str = ""
+    if type(ddoc) == "string" then
+        return ddoc
+    elseif ddoc.what == text then
+        ---@cast ddoc ddoc.Text
+        str = ("<text color=%d align=%s>\n%s\n</text>"):format(ddoc.color, ddoc.align, ddoc.text)
+    elseif ddoc.what == "linebreak" then
+        str = "<linebreak/>"
+    elseif ddoc.what == "pagebreak" then
+        str = "<pagebreak/>"
+    elseif ddoc.what == "chapternumber" then
+        ---@cast ddoc ddoc.Chapternumber
+        str = ("<chapternumber color=%d align=%s/>"):format(ddoc.color, ddoc.align)
+    elseif ddoc.what == "chaptertitle" then
+        ---@cast ddoc ddoc.Chaptertitle
+        str = ("<chaptertitle color=%d align=%s/>"):format(ddoc.color, ddoc.align)
+    elseif ddoc.what == "pagenumber" then
+        ---@cast ddoc ddoc.Pagenumber
+        str = ("<pagenumber color=%d align=%s/>"):format(ddoc.color, ddoc.align)
+    elseif ddoc.what == "span" then
+        ---@cast ddoc ddoc.Span
+        str = "<span>\n"
+        for _, elem in ddoc.content do
+            str = str .. encode(elem) .. "\n"
+        end
+        str = str .. "</span>"
+    elseif ddoc.what == "paragraph" then
+        ---@cast ddoc ddoc.Paragraph
+        str = "<paragraph>\n"
+        for _, elem in ddoc.content do
+            str = str .. encode(elem) .. "\n"
+        end
+        str = str .. "</paragraph>"
+    elseif ddoc.what == "chapter" then
+        ---@cast ddoc ddoc.Chapter
+        str = ("<chapter>\n<title>\n%s\n</title>\n"):format(ddoc.title)
+        for _, elem in ddoc.content do
+            str = str .. encode(elem) .. "\n"
+        end
+        str = str .. "</chapter>"
+    elseif ddoc.what == "document" then
+        ---@cast ddoc ddoc.Document
+        str = ("<!DOCTYPE ddoc>\n<document>\n<title>\n%s\n</title>\n"):format(ddoc.title)
+        str = str .. ("<footer>\n%s\n</footer>"):format(encode(ddoc.footer))
+        for _, elem in ddoc.content do
+            str = str .. encode(elem) .. "\n"
+        end
+        str = str .. "</document>"
+    end
+    return str
+end
+
+--- Decode a ddoc string to a ddoc
+---@param str string
+---@return ddoc?, boolean success, string? error
+local function parse(str)
+    local root = nil
+    --TODO
+    return root, true
+end
+
+--- Encodes the ddoc and saves it to the file
+---@param ddoc ddoc
+---@param file ccTweaked.fs.path
+---@return boolean success
+local function save(ddoc, file)
+    local str = encode(ddoc)
+    local handle = io.open(file, "w")
+    if handle == nil then
+        return false
+    end
+    handle:write(str)
+    handle:close()
+    return true
+end
+
+--- Loads and parses the given file.
+---@param file ccTweaked.fs.path
+---@return ddoc?, boolean success, string? error
+local function load(file)
+    if not fs.exists(file) then
+        return nil, false, "file doesn't exist"
+    end
+    local str = ""
+    for line in io.lines(file) do
+        str = str .. line .. "\n"
+    end
+    return parse(str)
+end
+
 return {
     text = text,
     span = span,
@@ -227,5 +321,9 @@ return {
     pagebreak = pagebreak,
     pagenumbers = pagenumber,
     Alignment = Alignment,
-    as_string = as_string
+    as_string = as_string,
+    encode = encode,
+    parse = parse,
+    load = load,
+    save = save
 }

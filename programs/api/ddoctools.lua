@@ -110,7 +110,7 @@ local function run_commands(commands, columns, rows, pagenumber, chapternumber, 
             end
             cmd = cmd + 1
         elseif current[1] == "write" then
-            literal = current[2]
+            literal = current[2] or ""
         end
 
         if #literal > 0 then
