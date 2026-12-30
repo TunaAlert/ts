@@ -59,7 +59,7 @@ local function extract_low_level(ddoc)
         end
         for i, subdoc in ipairs(ddoc.content) do
             local appended = extract_low_level(subdoc)
-            cmd = {cmd.unpack(), appended.unpack()}
+            cmd = {table.unpack(cmd), table.unpack(appended)}
         end
     end
     return cmd
