@@ -1,0 +1,5 @@
+name: Dynamic Document
+description: A library for creating documents.
+version: 0.1.0
+files:
+  - programs/api/ddoc.lua
