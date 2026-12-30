@@ -233,6 +233,9 @@ end
 local function save(data, file)
     local json = encode(data)
     local handle = io.open(file, "w")
+    if handle == nil then
+        return false
+    end
     handle:write(json)
     handle:close()
     return true
