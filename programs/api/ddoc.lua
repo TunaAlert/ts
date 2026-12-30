@@ -130,7 +130,8 @@ end
 ---@param ... ddoc.Level.Span -- The content of the paragraph. Ideally these are all ddoc.Text elements or linebreaks.
 ---@return ddoc.Paragraph -- A paragraph with the given content.
 local function paragraph(...)
-    local content = {..., linebreak}
+    local content = {...}
+    content[#content+1] = linebreak
     return {
         content = content,
         what = "paragraph"
@@ -146,15 +147,18 @@ local function chapter(title, ...)
     local title_text = nil
     local content
     if title == nil then
-        content = {..., pagebreak}
+        content = {...}
+        content[#content+1] = pagebreak
     elseif type(title) == "table" then
         title_elem = title
         title_text = as_string(title)
-        content = {title_elem, linebreak, ..., pagebreak}
+        content = {title_elem, linebreak, ...}
+        content[#content+1] = pagebreak
     else
         title_elem = text(tostring(title), colors.black, Alignment.center)
         title_text = tostring(title)
-        content = {title_elem, linebreak, ..., pagebreak}
+        content = {title_elem, linebreak, ...}
+        content[#content+1] = pagebreak
     end
     return {
         title = title_text,
