@@ -315,7 +315,7 @@ local function as_pages(document, columns, rows)
 
         local parts, executed, prefix = run_commands(follow_commands, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
 
-        print("executed", executed, "commands")
+        print("executed", executed, "commands of", #follow_commands)
         print("parts:", json.encode(parts))
         print("prefix:", json.encode(prefix))
 
