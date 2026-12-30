@@ -295,13 +295,10 @@ local function as_pages(document, columns, rows)
 
     local command_index = 1
     while command_index <= #low_level_commands do
+        sleep(0.05)
         local next_command = low_level_commands[command_index]
         if not next_command then
-            return {
-                {
-                    parts = {}
-                }
-            }
+            return pages
         end
 
         if next_command[1] == "set" then
@@ -323,7 +320,7 @@ local function as_pages(document, columns, rows)
         
         command_index = command_index + executed
         if prefix then
-            table.insert(low_level_commands, command_index, prefix)
+            table.insert(low_level_commands, command_index - 1, prefix)
         end
         local colored_parts = {}
         ---@type ddoc.Page
