@@ -311,7 +311,9 @@ local function as_pages(document, columns, rows)
 
         local page_footer = parse_footer(document_footer, columns, rows, #pages, chapter_number, chapter_title)
         
-        local parts, executed, prefix = run_commands({table.unpack(low_level_commands, command_index)}, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
+        local follow_commands = {table.unpack(low_level_commands, command_index)}
+
+        local parts, executed, prefix = run_commands(follow_commands, columns, rows - page_footer.lines, #pages+1, chapter_number, chapter_title)
 
         print("executed", executed, "commands")
         print("parts:", json.encode(parts))
