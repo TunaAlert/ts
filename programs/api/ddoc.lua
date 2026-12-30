@@ -9,10 +9,11 @@ local Alignment = {
     right = "right"
 }
 
----@class ddoc.Text : ddoc
----@field text string
----@field color integer
+---@class ddoc.Aligned : ddoc
 ---@field align ddoc.Alignment
+
+---@class ddoc.Colored : ddoc
+---@field color ddoc.Alignment
 
 ---@class ddoc.ContentWrapper : ddoc
 ---@field content ddoc[]
@@ -21,12 +22,26 @@ local Alignment = {
 ---@field title string
 
 ---@class ddoc.FooterWrapper : ddoc
----@field footer ddoc
+---@field footer ddoc.Footer
 
 ---@class ddoc.Break.Line : ddoc
 ---@field what "linebreak"
+
 ---@class ddoc.Break.Page : ddoc
 ---@field what "pagebreak"
+
+---@class ddoc.Text : ddoc.Aligned, ddoc.Colored
+---@field text string
+---@field what "text"
+
+---@class ddoc.Pagenumber : ddoc.Aligned, ddoc.Colored
+---@field what "pagenumber"
+
+---@class ddoc.Chapternumber : ddoc.Aligned, ddoc.Colored
+---@field what "chapternumber"
+
+---@class ddoc.Chaptertitle : ddoc.Aligned, ddoc.Colored
+---@field what "chaptertitle"
 
 ---@class ddoc.Span : ddoc.ContentWrapper
 ---@field what "span"
@@ -37,9 +52,6 @@ local Alignment = {
 ---@class ddoc.Document : ddoc.ContentWrapper, ddoc.TitleWrapper, ddoc.FooterWrapper
 ---@field what "document"
 
----@class ddoc.Pagenumber : ddoc
----@field what "pagenumber"
----@field align ddoc.Alignment
 
 ---@alias ddoc.Level.Text ddoc.Text | ddoc.Break.Line | ddoc.Pagenumber
 ---@alias ddoc.Level.Span ddoc.Span | ddoc.Level.Text
