@@ -51,15 +51,15 @@ local function extract_low_level(ddoc)
     elseif ddoc.what == "pagebreak" then
         ---@cast ddoc ddoc.Break.Page
         cmd[#cmd+1] = {"pagebreak"}
-    elseif ddoc.what == "span" or ddoc.what == "paragraph" or ddoc.what == "chapter" or ddoc.what == "document" then
+    elseif (ddoc.what == "span") or (ddoc.what == "paragraph") or (ddoc.what == "chapter") or (ddoc.what == "document") then
         ---@cast ddoc ddoc.ContentWrapper
         if ddoc.what == "chapter" then
             ---@cast ddoc ddoc.Chapter
             cmd[#cmd+1] = {"set", "chaptertitle", ddoc.title}
         end
-        for i, subdoc in ipairs(ddoc.content) do
+        for _, subdoc in ipairs(ddoc.content) do
             local appended = extract_low_level(subdoc)
-            cmd = {table.unpack(cmd), table.unpack(appended)}
+            table.move(appended, 1, #appended, #cmd + 1, cmd)
         end
     end
     return cmd
