@@ -19,11 +19,13 @@ local ddoc_lib = require("/programs/api/ddoc")
 
 
 --- Extracts the underlying non-contentwrapper elements making up the document
----@param ddoc ddoc -- the ddoc to turn to basics
+---@param ddoc ddoc|string -- the ddoc to turn to basics
 ---@return table -- a table of commands
 local function extract_low_level(ddoc)
     local cmd = {}
-    if ddoc.what == "text" then
+    if type(ddoc) == "string" then
+       cmd[#cmd+1] = {"write", ddoc}
+    elseif ddoc.what == "text" then
         ---@cast ddoc ddoc.Text
         cmd[#cmd+1] = {"set", "color", ddoc.color}
         cmd[#cmd+1] = {"set", "align", ddoc.align}
@@ -343,10 +345,6 @@ local function as_pages(document, columns, rows)
             page.parts = {table.unpack(page.parts), part}
         end
         pages[#pages+1] = page
-
-        page_draft = {
-            parts = {}
-        }
     end
 
     return pages
