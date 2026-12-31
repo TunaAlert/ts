@@ -273,7 +273,7 @@ local function encode(ddoc)
     return str
 end
 
---- Decode a ddoc string to a ddoc
+--- Decodes a ddoc string to a ddoc
 ---@param str string
 ---@return ddoc?, boolean success, string? error
 local function parse(str)
@@ -311,6 +311,13 @@ local function load(file)
     return parse(str)
 end
 
+--- Encodes the given ddoc to a string
+---@param ddoc ddoc
+---@return string
+local function encode_export(ddoc)
+    return encode(ddoc)
+end
+
 return {
     text = text,
     span = span,
@@ -322,7 +329,7 @@ return {
     pagenumbers = pagenumber,
     Alignment = Alignment,
     as_string = as_string,
-    encode = encode,
+    encode = encode_export,
     parse = parse,
     load = load,
     save = save
