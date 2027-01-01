@@ -377,11 +377,13 @@ local function encode(ddoc, stack, indent)
     elseif ddoc.what == "document" then
         ---@cast ddoc ddoc.Document
         str = str .. prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
-        local encoded_footer, error = encode(ddoc.footer, stack, indent+2)
-        if encoded_footer then
-            str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encoded_footer, prefix)
-        else
-            return nil, error
+        if ddoc.footer then
+            local encoded_footer, error = encode(ddoc.footer, stack, indent+2)
+            if encoded_footer then
+                str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encoded_footer, prefix)
+            else
+                return nil, error
+            end
         end
         for _, elem in ipairs(ddoc.content) do
             local encoded, error = encode(elem, stack, indent+1)
