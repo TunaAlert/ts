@@ -9,11 +9,33 @@ local Alignment = {
     right = "right"
 }
 
+---@enum ddoc.Color
+local Color = {
+    contrast = "contrast",
+    background = "background",
+    white = "white",
+    orange = "orange",
+    magenta = "magenta",
+    lightBlue = "lightBlue",
+    yellow = "yellow",
+    lime = "lime",
+    pink = "pink",
+    gray = "gray",
+    lightGray = "lightGray",
+    cyan = "cyan",
+    purple = "purple",
+    blue = "blue",
+    brown = "brown",
+    green = "green",
+    red = "red",
+    blac = "black"
+}
+
 ---@class ddoc.Aligned : ddoc
 ---@field align ddoc.Alignment
 
 ---@class ddoc.Colored : ddoc
----@field color ccTweaked.colors.color
+---@field color ddoc.Color
 
 ---@class ddoc.ContentWrapper : ddoc
 ---@field content ddoc[]
@@ -101,14 +123,14 @@ end
 
 --- Creates a text element with the given color and alignment.
 ---@param text string -- The text content.
----@param color ccTweaked.colors.color? -- The text color, from colors. Defaults to black.
+---@param color string? -- The text color, from colors. Defaults to black.
 ---@param align ddoc.Alignment? -- The alignment of the text. Defaults to start.
 ---@return ddoc.Text
 local function text(text, color, align)
     ---@type ddoc.Text
     return {
         text = text,
-        color = color or colors.black,
+        color = color or Color.contrast,
         align = align or Alignment.start,
         what = "text",
     }
@@ -156,7 +178,7 @@ local function chapter(title, ...)
         content = {title_elem, linebreak, ...}
         content[#content+1] = pagebreak
     else
-        title_elem = text(tostring(title), colors.black, Alignment.center)
+        title_elem = text(tostring(title), Color.contrast, Alignment.center)
         title_text = tostring(title)
         content = {title_elem, linebreak, ...}
         content[#content+1] = pagebreak
@@ -190,7 +212,7 @@ local function document(title, print_title, footer, ...)
             content = {...}
         end
     else
-        title_elem = text(tostring(title), colors.black, Alignment.center)
+        title_elem = text(tostring(title), Color.contrast, Alignment.center)
         title_text = tostring(title)
         if print_title then
             content = {title_elem, linebreak, ...}
@@ -208,7 +230,7 @@ local function document(title, print_title, footer, ...)
 end
 
 --- Creates a pagenumber element.
----@param color? ccTweaked.colors.color
+---@param color? ddoc.Color
 ---@param align? ddoc.Alignment -- The alignment. Defaults to start.
 ---@return ddoc.Pagenumber -- A pagenumber element with the given alignment
 local function pagenumber(color, align)
@@ -216,12 +238,12 @@ local function pagenumber(color, align)
     return {
         what = "pagenumber",
         align = align or Alignment.start,
-        color = color or colors.black
+        color = color or Color.contrast
     }
 end
 
 --- Creates a pagenumber element.
----@param color? ccTweaked.colors.color
+---@param color? ddoc.Color
 ---@param align? ddoc.Alignment -- The alignment. Defaults to start.
 ---@return ddoc.Chapternumber -- A pagenumber element with the given alignment
 local function chapternumber(color, align)
@@ -229,12 +251,12 @@ local function chapternumber(color, align)
     return {
         what = "chapternumber",
         align = align or Alignment.start,
-        color = color or colors.black
+        color = color or Color.contrast
     }
 end
 
 --- Creates a pagenumber element.
----@param color? ccTweaked.colors.color
+---@param color? ddoc.Color
 ---@param align? ddoc.Alignment -- The alignment. Defaults to start.
 ---@return ddoc.Chaptertitle -- A pagenumber element with the given alignment
 local function chaptertitle(color, align)
@@ -242,7 +264,7 @@ local function chaptertitle(color, align)
     return {
         what = "chaptertitle",
         align = align or Alignment.start,
-        color = color or colors.black
+        color = color or Color.contrast
     }
 end
 
@@ -590,7 +612,7 @@ local function parse(str)
                             ---@type ddoc.Pagenumber
                             elem = {
                                 what = "pagenumber",
-                                color = attributes["color"] or colors.black,
+                                color = attributes["color"] or Color.contrast,
                                 align = attributes["align"] or Alignment.start
                             }
                         elseif tag == "chapternumber" then
@@ -598,7 +620,7 @@ local function parse(str)
                             ---@type ddoc.Chapternumber
                             elem = {
                                 what = "chapternumber",
-                                color = attributes["color"] or colors.black,
+                                color = attributes["color"] or Color.contrast,
                                 align = attributes["align"] or Alignment.start
                             }
                         elseif tag == "chaptertitle" then
@@ -606,7 +628,7 @@ local function parse(str)
                             ---@type ddoc.Chaptertitle
                             elem = {
                                 what = "chaptertitle",
-                                color = attributes["color"] or colors.black,
+                                color = attributes["color"] or Color.contrast,
                                 align = attributes["align"] or Alignment.start
                             }
                         elseif tag == "footer" then
@@ -632,7 +654,7 @@ local function parse(str)
                                 what = "text",
                                 text = "",
                                 align = attributes["align"] or Alignment.start,
-                                color = tonumber(attributes["color"]) or colors.black
+                                color = attributes["color"] or Color.contrast
                             }
                             if not closed then
                                 local end_tag_start, end_tag_end = string.find(substr, "(<%s*/%s*"..tag.."%s*>)")
