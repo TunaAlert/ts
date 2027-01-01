@@ -413,7 +413,7 @@ local function parse(str)
     local document_section = "content"
     while pos <= #str do
         local substr = string.sub(str, pos)
-        pstr = string.match(substr, "^([^<\n])")
+        pstr = string.match(substr, "^([^<\n]*)")
         if pstr then
             local ws_start = string.match(pstr, "^(%s*)")
             local ws_end = string.match(pstr, "(%s*)$")
@@ -424,9 +424,6 @@ local function parse(str)
                     if last_elem["content"] ~= nil then
                         ---@cast last_elem ddoc.ContentWrapper
                         last_elem.content[#last_elem.content+1] = text(unescape_element(content))
-                    elseif last_elem.what == "text" then
-                        ---@cast last_elem ddoc.Text
-                        last_elem.text = last_elem.text .. unescape_element(content)
                     end
                 else
                     ddocs[#ddocs+1] = paragraph(text(unescape_element(content)))
@@ -465,8 +462,8 @@ local function parse(str)
                                 substr = string.sub(str, pos)
                                 whitespace = string.match(substr, "^(%s*)=")
                                 if whitespace then
-                                    pos = pos + #whitespace + 1
                                     local key = token
+                                    pos = pos + #whitespace + 1
                                     substr = string.sub(str, pos)
                                     whitespace, token = string.match(substr, "^(%s*)([%w%.-_\"]*)")
                                     if whitespace and #token > 0 then
@@ -490,13 +487,13 @@ local function parse(str)
                                                         skipped = skipped + quoteend
                                                         quoteend = 0
                                                     else
-                                                        quoteend = quoteend + skipped
+                                                        quoteend = quoteend + skipped - 1
                                                     end
                                                 end
                                             end
                                             local value = string.sub(str, pos, pos + quoteend-1)
                                             attributes[key] = unescape_quote(value)
-                                            pos = pos + quoteend
+                                            pos = pos + quoteend+1
                                         else
                                             local num = tonumber(token)
                                             if num then
@@ -508,6 +505,7 @@ local function parse(str)
                                             else
                                                 attributes[key] = token
                                             end
+                                            pos = pos + #whitespace + #token
                                         end
                                     elseif whitespace then
                                         _, nls = string.gsub(whitespace, "\n", " ")
