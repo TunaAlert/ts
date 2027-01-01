@@ -167,6 +167,11 @@ local function hasUpdate(program, realtime_method)
     return not versionEqualOrHigher(installedVersion, data.version)
 end
 
+local function isInsalled(program)
+    local file = ("/ts/%s.yaml"):format(program)
+    return fs.exists(file) and not fs.isDir(file)
+end
+
 local function install(program, repo, flags)
     local forceDependencies = string.match(flags, "y") ~= nil
     local realtime_method = string.match(flags, "r") ~= nil
@@ -377,5 +382,6 @@ return {
     update = update,
     addRepo = addRepo,
     removeRepo = removeRepo,
-    hasUpdate = hasUpdate
+    hasUpdate = hasUpdate,
+    isInsalled = isInsalled
 }
