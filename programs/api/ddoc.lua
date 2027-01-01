@@ -458,7 +458,7 @@ local function parse(str)
                                                     local end_of_quote = string.match(quote, "(\\+)\"$")
                                                     if end_of_quote and #end_of_quote % 2 == 1 then
                                                         -- escaped quotation marks
-                                                        skipped = skipped + quoteend + 1
+                                                        skipped = skipped + quoteend
                                                         quoteend = 0
                                                     else
                                                         quoteend = quoteend + skipped
@@ -467,7 +467,7 @@ local function parse(str)
                                             end
                                             local value = string.sub(str, pos, pos + quoteend-1)
                                             attributes[key] = unescape_quote(value)
-                                            pos = pos + quoteend + 1
+                                            pos = pos + quoteend
                                         else
                                             local num = tonumber(token)
                                             if num then
