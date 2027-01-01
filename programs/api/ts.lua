@@ -86,8 +86,26 @@ local function getPrograms()
     return programs
 end
 
+local function getDeepFileList(path)
+    if path.sub(#path) ~= "/" then
+        path = path .. "/"
+    end
+    local deep_list = {}
+    local fileList = fs.list(path)
+    for _, file in ipairs(fileList) do
+        local absolute = path .. file
+        if fs.isDir(absolute) then
+            local subDirList = getDeepFileList(absolute)
+            table.move(subDirList, 1, #subDirList, #deep_list + 1, deep_list)
+        else
+            deep_list[#deep_list+1] = absolute
+        end
+    end
+    return deep_list
+end
+
 local function getInstalledPrograms()
-    local fileList = fs.list("/ts/")
+    local fileList = getDeepFileList("/ts/")
     local programList = {}
     for i, file in pairs(fileList) do
         local data = yaml.load("/ts/" .. file)
@@ -119,17 +137,21 @@ local function findRepoForProgram(program)
     return nil
 end
 
-local function hasUpdate(program, realtime_method)
+local function hasUpdate(program, repo, realtime_method)
     if realtime_method ~= true then
         realtime_method = false
     end
     local programData = yaml.load(("/ts/%s.yaml"):format(program))
     if not programData then
-        local repo = findRepoForProgram(program)
+        if repo == nil then
+            repo = findRepoForProgram(program)
+        end
         return repo ~= nil
     end
     local installedVersion = programData.version or "0.0.0"
-    local repo = programData.repo
+    if not repo then
+        repo = programData.repo
+    end
     if not repo then
         repo = findRepoForProgram(program)
         if not repo then
@@ -175,6 +197,13 @@ end
 local function install(program, repo, flags)
     local forceDependencies = string.match(flags, "y") ~= nil
     local realtime_method = string.match(flags, "r") ~= nil
+    local force_update = string.match(flags, "f") ~= nil
+    local installed_data = yaml.load(("/ts/%s.yaml"):format(program))
+    local installedVersion = (installed_data and installed_data.version) or "0.0.0"
+    if installedVersion and not hasUpdate(program, repo, realtime_method) and not force_update then
+        print()
+        return
+    end
     print("Installing program " .. program)
     if repo == nil then
         repo = findRepoForProgram(program)
@@ -306,10 +335,11 @@ local function remove(program)
 end
 
 local function upgrade(flags)
-    local fileList = fs.list("/ts/")
+    local fileList = getDeepFileList("/ts/")
     for i, file in pairs(fileList) do
-        local data = yaml.load("/ts/" .. file)
-        local program = string.sub(file, 1, #file-5)
+        local data = yaml.load(file)
+        local name = fs.getName(file)
+        local program = string.sub(name, 1, #name-5)
         install(program, data.repo, flags)
     end
 end
