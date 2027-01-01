@@ -403,20 +403,14 @@ end
 local function parse(str)
     ---@type ddoc[]
     local ddocs = {}
-    ---@type string
     local pstr = ""
     ---@type ddoc[]
     local stack = {}
-    ---@type string
-    local substr = ""
-    ---@type integer
     local pos = 1
-    ---@type integer
     local line = 1
-    ---@type string
     local document_section = "content"
     while pos <= #str do
-        substr = string.sub(str, pos)
+        local substr = string.sub(str, pos)
         pstr = string.match(substr, "^([^<\n])")
         if pstr then
             if #stack > 0 then
@@ -679,7 +673,11 @@ local function parse(str)
             end
         end
     end
-    return true, table.unpack(ddocs)
+    if #ddocs > 0 then
+        return true, table.unpack(ddocs)
+    else
+        return false, "Empty document"
+    end
 end
 
 --- Encodes the ddoc and saves it to the file
@@ -716,7 +714,7 @@ end
 
 --- Encodes the given ddoc to a string
 ---@param ddoc ddoc
----@return string
+---@return string|nil encoded, string|nil error
 local function encode_export(ddoc)
     return encode(ddoc, {}, 0)
 end
