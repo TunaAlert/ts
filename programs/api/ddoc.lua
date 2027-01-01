@@ -28,7 +28,7 @@ local Color = {
     brown = "brown",
     green = "green",
     red = "red",
-    blac = "black"
+    black = "black"
 }
 
 ---@class ddoc.Aligned : ddoc
