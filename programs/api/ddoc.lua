@@ -443,7 +443,7 @@ local function parse(str)
                         pos = #str + 1
                     end
                 else
-                    local before, tag = string.match(substr, "^(<%s*)([/!%w%.-_]+)")
+                    local before, tag = string.match(substr, "^(<%s*)([/!]?[%w%.-_]+)")
                     if before and tag then
                         pos = pos + #before + #tag
                         local _, nls = string.gsub(before, "\n", " ")
