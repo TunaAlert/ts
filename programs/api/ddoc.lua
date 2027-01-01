@@ -636,7 +636,7 @@ local function parse(str)
                             }
                             if not closed then
                                 local end_tag_start, end_tag_end = string.find(substr, "(<%s*/%s*text%s*>)")
-                                if end_start then
+                                if end_tag_start then
                                     local inner = string.sub(substr, 1, end_tag_start-1)
                                     local ws_start = string.match(inner, "^(%s*)")
                                     local ws_end = string.match(inner, "(%s*)$")
@@ -646,6 +646,7 @@ local function parse(str)
                                     end
                                     pos = pos + #end_tag_end + 1
                                 else
+                                    elem.text = unescape_element(substr)
                                     pos = #str + 1
                                 end
                                 closed = true
