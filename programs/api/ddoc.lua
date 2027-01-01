@@ -627,6 +627,7 @@ local function parse(str)
                                 return false, ("Error in line %d: unexpected token '/'"):format(line)
                             end
                         else
+                            print("debug tag", tag)
                             ---@type ddoc.Text
                             elem = {
                                 what = "text",
@@ -635,7 +636,7 @@ local function parse(str)
                                 color = tonumber(attributes["color"]) or colors.black
                             }
                             if not closed then
-                                local end_tag_start, end_tag_end = string.find(substr, "(<%s*/%s*text%s*>)")
+                                local end_tag_start, end_tag_end = string.find(substr, "(<%s*/%s*"..tag.."%s*>)")
                                 if end_tag_start then
                                     local inner = string.sub(substr, 1, end_tag_start-1)
                                     local ws_start = string.match(inner, "^(%s*)")
