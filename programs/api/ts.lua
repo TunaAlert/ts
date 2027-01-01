@@ -296,7 +296,7 @@ local function install(program, repo, flags)
         end
         request = http.get(fileUrlGetter(repo, from), {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = github_token})
         if request ~= nil then
-            local handle = io.open(to, "w")
+            local handle = io.open(to, "wb")
             handle:write(request.readAll())
             handle:close()
             request.close()
