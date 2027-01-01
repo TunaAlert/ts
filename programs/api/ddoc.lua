@@ -413,7 +413,7 @@ local function parse(str)
     local document_section = "content"
     while pos <= #str do
         local substr = string.sub(str, pos)
-        pstr = string.match(substr, "^([^<\n]*)")
+        pstr = string.match(substr, "^([^<\n]+)")
         if pstr then
             local ws_start = string.match(pstr, "^(%s*)")
             local ws_end = string.match(pstr, "(%s*)$")
