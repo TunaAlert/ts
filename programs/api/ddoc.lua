@@ -530,7 +530,7 @@ local function parse(str)
                         pos = pos + 1
                         substr = string.sub(str, pos)
                         if tag == "!DOCTYPE" then
-                            local valid_types = {"ddoc.Document", "ddoc.Chapter", "ddoc.Paragraph", "ddoc.Span", "ddoc.text"}
+                            local valid_types = {"ddoc.Document", "ddoc.Chapter", "ddoc.Paragraph", "ddoc.Span", "ddoc.Text"}
                             local is_valid = false
                             if type(attributes[1]) == "string" then
                                 for _, t in ipairs(valid_types) do
