@@ -302,14 +302,14 @@ local function unescape_quote(str)
 end
 
 --- Encodes the given ddoc to a string
----@param ddoc ddoc
+---@param ddoc ddoc|string
 ---@param stack table -- the parents of ddoc
 ---@param indent integer
----@return string
+---@return string|nil encoded, nil|string error
 local function encode(ddoc, stack, indent)
     for _, elem in ipairs(stack) do
         if elem == ddoc then
-            error("Recursive document")
+            return nil, "Recursive document"
         end
     end
     local str = ""
@@ -320,6 +320,8 @@ local function encode(ddoc, stack, indent)
     stack[#stack+1] = ddoc
     if type(ddoc) == "string" then
         return escape_element(ddoc)
+    elseif type(ddoc) ~= "table" then
+        return nil, "Not a valid ddoc"
     elseif ddoc.what == "text" then
         ---@cast ddoc ddoc.Text
         str = str .. prefix .. ("<text color=\"%d\" align=\"%s\">\n  %s\n%s</text>"):format(ddoc.color, ddoc.align, prefix .. escape_element(ddoc.text), prefix)
@@ -340,29 +342,54 @@ local function encode(ddoc, stack, indent)
         ---@cast ddoc ddoc.Span
         str = str .. prefix .. "<span>\n"
         for _, elem in ipairs(ddoc.content) do
-            str = str .. encode(elem, stack, indent+1) .. "\n"
+            local encoded, error = encode(elem, stack, indent+1)
+            if encoded then
+                str = str .. encoded .. "\n"
+            else
+                return nil, error
+            end
         end
         str = str .. prefix .. "</span>"
     elseif ddoc.what == "paragraph" then
         ---@cast ddoc ddoc.Paragraph
         str = str .. prefix .. "<paragraph>\n"
         for _, elem in ipairs(ddoc.content) do
-            str = str .. encode(elem, stack, indent+1) .. "\n"
+            local encoded, error = encode(elem, stack, indent+1)
+            if encoded then
+                str = str .. encoded .. "\n"
+            else
+                return nil, error
+            end
         end
         str = str .. prefix .. "</paragraph>"
     elseif ddoc.what == "chapter" then
         ---@cast ddoc ddoc.Chapter
         str = str .. prefix .. ("<chapter title=\"%s\">\n"):format(escape_quote(ddoc.title))
         for _, elem in ipairs(ddoc.content) do
-            str = str .. encode(elem, stack, indent+1) .. "\n"
+            local encoded, error = encode(elem, stack, indent+1)
+            if encoded then
+                str = str .. encoded .. "\n"
+            else
+                return nil, error
+            end
         end
         str = str .. prefix .. "</chapter>"
     elseif ddoc.what == "document" then
         ---@cast ddoc ddoc.Document
         str = str .. prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
-        str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encode(ddoc.footer, stack, indent+2), prefix)
+        local encoded_footer, error = encode(ddoc.footer, stack, indent+2)
+        if encoded_footer then
+            str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encoded_footer, prefix)
+        else
+            return nil, error
+        end
         for _, elem in ipairs(ddoc.content) do
-            str = str  .. encode(elem, stack, indent+1) .. "\n"
+            local encoded, error = encode(elem, stack, indent+1)
+            if encoded then
+                str = str .. encoded .. "\n"
+            else
+                return nil, error
+            end
         end
         str = str .. prefix .. "</document>"
     end
@@ -402,7 +429,7 @@ local function parse(str)
                     last_elem.text = last_elem.text .. unescape_element(pstr)
                 end
             else
-                ddocs[#ddocs+1] = text(unescape_element(pstr))
+                ddocs[#ddocs+1] = paragraph(text(unescape_element(pstr)))
             end
             pos = pos + #pstr
         else
@@ -661,6 +688,9 @@ end
 ---@return boolean success
 local function save(ddoc, file)
     local str = encode(ddoc, {}, 0)
+    if str == nil then
+        return false
+    end
     local handle = io.open(file, "w")
     if handle == nil then
         return false
