@@ -641,7 +641,7 @@ end
 ---@param file ccTweaked.fs.path
 ---@return boolean success
 local function save(ddoc, file)
-    local str = encode(ddoc, {})
+    local str = encode(ddoc, {}, 0)
     local handle = io.open(file, "w")
     if handle == nil then
         return false
@@ -669,7 +669,7 @@ end
 ---@param ddoc ddoc
 ---@return string
 local function encode_export(ddoc)
-    return encode(ddoc, {})
+    return encode(ddoc, {}, 0)
 end
 
 return {
