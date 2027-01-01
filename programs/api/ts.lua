@@ -199,6 +199,9 @@ local function isInsalled(program)
 end
 
 local function install(program, repo, flags)
+    if flags == nil then
+        flags = ""
+    end
     local forceDependencies = string.match(flags, "y") ~= nil
     local realtime_method = string.match(flags, "r") ~= nil
     local force_update = string.match(flags, "f") ~= nil
