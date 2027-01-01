@@ -415,8 +415,8 @@ local function parse(str)
         local substr = string.sub(str, pos)
         pstr = string.match(substr, "^([^<\n])")
         if pstr then
-            local ws_start = string.find(pstr, "^(%s*)")
-            local ws_end = string.find(pstr, "(%s*)$")
+            local ws_start = string.match(pstr, "^(%s*)")
+            local ws_end = string.match(pstr, "(%s*)$")
             if ws_start + ws_end < #pstr then
                 local content = string.sub(pstr, #ws_start+1, #pstr - #ws_end)
                 if #stack > 0 then
@@ -640,8 +640,8 @@ local function parse(str)
                                 local whitespace, end_tag = string.match(substr, "(%s*)(<%s*/%s*text%s*>)")
                                 if whitespace then
                                     local inner = string.sub(substr, 1, #whitespace+1)
-                                    local ws_start = string.find(inner, "^(%s*)")
-                                    local ws_end = string.find(inner, "(%s*)$")
+                                    local ws_start = string.match(inner, "^(%s*)")
+                                    local ws_end = string.match(inner, "(%s*)$")
                                     if ws_start + ws_end < #inner then
                                         local text = string.sub(substr, #ws_start+1, #inner-#ws_end)
                                         elem.text = unescape_element(text)
