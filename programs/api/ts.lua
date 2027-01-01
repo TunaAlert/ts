@@ -1,7 +1,7 @@
 local yaml = require("/programs/api/yaml")
 local json = require("/programs/api/json")
 
-local github_token = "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"
+local github_token = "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"
 
 local function versionEqualOrHigher(installed, required)
     local iparts = {}
@@ -34,7 +34,7 @@ local function getProgramsInRepo(repo)
         return {}
     end
     
-    local request = http.get(("https://api.github.com/repos/%s/%s/git/trees/%s"):format(repo.owner, repo.repo, repo.branch), {["Authorization"] = github_token})
+    local request = http.get(("https://api.github.com/repos/%s/%s/git/trees/%s"):format(repo.owner, repo.repo, repo.branch), {["Authorization"] = "Bearer "..github_token}, true)
     if request == nil then
         return {}
     end
@@ -42,13 +42,17 @@ local function getProgramsInRepo(repo)
     local tree_data = json.parse(request.readAll()).tree
     request.close()
     local ts_url = nil
-    for i, branch in pairs(tree_data) do
+    for _, branch in pairs(tree_data) do
         if branch.path == "ts" then
             ts_url = branch.url
         end
     end
 
-    request = http.get(ts_url, {["Authorization"] = github_token})
+    if not ts_url then
+        return {}
+    end
+
+    request = http.get(ts_url, {["Authorization"] = "Bearer "..github_token}, true)
     if request == nil then
         return {}
     end
@@ -171,7 +175,7 @@ local function hasUpdate(program, repo, realtime_method)
         print("Unknown repo type " .. tostring(repo.type))
         return false
     end
-    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = github_token})
+    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token}, true)
 
     if request == nil then
         print("Couldn't fetch program data")
@@ -235,7 +239,7 @@ local function install(program, repo, flags)
         print("Unknown repo type " .. tostring(repo.type))
         return false
     end
-    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = github_token})
+    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token}, true)
     if request == nil then
         print("Couldn't fetch program data")
         print("  Status " .. tostring(err))
@@ -294,7 +298,7 @@ local function install(program, repo, flags)
             from = tostring(file)
             to = tostring(file)
         end
-        request = http.get(fileUrlGetter(repo, from), {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = github_token})
+        request = http.get(fileUrlGetter(repo, from), {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token}, true)
         if request ~= nil then
             local handle = io.open(to, "wb")
             handle:write(request.readAll())
