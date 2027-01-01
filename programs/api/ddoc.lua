@@ -627,7 +627,6 @@ local function parse(str)
                                 return false, ("Error in line %d: unexpected token '/'"):format(line)
                             end
                         else
-                            print("debug tag", tag)
                             ---@type ddoc.Text
                             elem = {
                                 what = "text",
