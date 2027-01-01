@@ -217,69 +217,183 @@ local function pagenumber(align)
     }
 end
 
+--- Escapes the string for safe use in elements.
+---@param str string
+---@return string safestring
+---@see unescape
+local function escape_element(str)
+    local safe = str
+    safe = string.gsub(safe, "(&)", "&amp;")
+
+    safe = string.gsub(safe, "(<)", "&lt;")
+    safe = string.gsub(safe, "(>)", "&gt;")
+    safe = string.gsub(safe, "(\n)", "&nl;")
+    safe = string.gsub(safe, "(\")", "&quot;")
+    return safe
+end
+
+--- Escapes the string for safe use in quotes.
+---@param str string
+---@return string safestring
+---@see unescape
+local function escape_quote(str)
+    local safe = str
+    safe = string.gsub(safe, "(\\)", "\\\\")
+
+    safe = string.gsub(safe, "(\n)", "\\n")
+    safe = string.gsub(safe, "(\")", "\\\"")
+    return safe
+end
+
+--- Unescapes an escaped element.
+---@param str string
+---@return string unsafe
+---@see escape
+local function unescape_element(str)
+    local unsafe = str
+    unsafe = string.gsub(unsafe, "(&lt;)", "<")
+    unsafe = string.gsub(unsafe, "(&gt;)", ">")
+    unsafe = string.gsub(unsafe, "(&nl;)", "\n")
+
+    unsafe = string.gsub(unsafe, "(&amp;)", "&")
+    return unsafe
+end
+
+--- Unescapes an escaped quote.
+---@param str string
+---@return string unsafe
+---@see escape
+local function unescape_quote(str)
+    local unsafe = str
+    unsafe = string.gsub(unsafe, "(\\\")", "\"")
+    unsafe = string.gsub(unsafe, "(\\n)", "\n")
+
+    unsafe = string.gsub(unsafe, "(\\\\)", "\\")
+    return unsafe
+end
+
 --- Encodes the given ddoc to a string
 ---@param ddoc ddoc
+---@param stack table -- the parents of ddoc
 ---@return string
-local function encode(ddoc)
+local function encode(ddoc, stack)
+    for _, elem in ipairs(stack) do
+        if elem == ddoc then
+            error("Recursive document")
+        end
+    end
     local str = ""
+    local prefix = string.rep("  ", #stack)
+    if #stack == 0 then
+        str = ("<!DOCTYPE ddoc.%s%s>\n"):format(ddoc.what:sub(1, 1):upper(), ddoc.what:sub(2))
+    end
+    stack[#stack+1] = ddoc
     if type(ddoc) == "string" then
         return ddoc
     elseif ddoc.what == text then
         ---@cast ddoc ddoc.Text
-        str = ("<text color=%d align=%s>\n%s\n</text>"):format(ddoc.color, ddoc.align, ddoc.text)
+        str = prefix .. ("<text color=\"%d\" align=\"%s\">\n%s\n</text>"):format(ddoc.color, ddoc.align, escape_element(ddoc.text))
     elseif ddoc.what == "linebreak" then
-        str = "<linebreak/>"
+        str = prefix .. "<linebreak/>"
     elseif ddoc.what == "pagebreak" then
-        str = "<pagebreak/>"
+        str = prefix .. "<pagebreak/>"
     elseif ddoc.what == "chapternumber" then
         ---@cast ddoc ddoc.Chapternumber
-        str = ("<chapternumber color=%d align=%s/>"):format(ddoc.color, ddoc.align)
+        str = prefix .. ("<chapternumber color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
     elseif ddoc.what == "chaptertitle" then
         ---@cast ddoc ddoc.Chaptertitle
-        str = ("<chaptertitle color=%d align=%s/>"):format(ddoc.color, ddoc.align)
+        str = prefix .. ("<chaptertitle color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
     elseif ddoc.what == "pagenumber" then
         ---@cast ddoc ddoc.Pagenumber
-        str = ("<pagenumber color=%d align=%s/>"):format(ddoc.color, ddoc.align)
+        str = prefix .. ("<pagenumber color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
     elseif ddoc.what == "span" then
         ---@cast ddoc ddoc.Span
-        str = "<span>\n"
+        str = prefix .. "<span>\n"
         for _, elem in ddoc.content do
-            str = str .. encode(elem) .. "\n"
+            str = str .. prefix .. encode(elem, stack) .. "\n"
         end
-        str = str .. "</span>"
+        str = str .. prefix .. "</span>"
     elseif ddoc.what == "paragraph" then
         ---@cast ddoc ddoc.Paragraph
-        str = "<paragraph>\n"
+        str = prefix .. "<paragraph>\n"
         for _, elem in ddoc.content do
-            str = str .. encode(elem) .. "\n"
+            str = str .. prefix .. encode(elem, stack) .. "\n"
         end
-        str = str .. "</paragraph>"
+        str = str .. prefix .. "</paragraph>"
     elseif ddoc.what == "chapter" then
         ---@cast ddoc ddoc.Chapter
-        str = ("<chapter>\n<title>\n%s\n</title>\n"):format(ddoc.title)
+        str = prefix .. ("<chapter title=\"%s\">\n"):format(escape_quote(ddoc.title))
         for _, elem in ddoc.content do
-            str = str .. encode(elem) .. "\n"
+            str = str .. prefix .. encode(elem, stack) .. "\n"
         end
-        str = str .. "</chapter>"
+        str = str .. prefix .. "</chapter>"
     elseif ddoc.what == "document" then
         ---@cast ddoc ddoc.Document
-        str = ("<!DOCTYPE ddoc>\n<document>\n<title>\n%s\n</title>\n"):format(ddoc.title)
-        str = str .. ("<footer>\n%s\n</footer>"):format(encode(ddoc.footer))
+        str = prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
+        str = str .. prefix .. ("<footer>\n%s\n</footer>\n"):format(encode(ddoc.footer, stack))
         for _, elem in ddoc.content do
-            str = str .. encode(elem) .. "\n"
+            str = str .. prefix .. encode(elem, stack) .. "\n"
         end
-        str = str .. "</document>"
+        str = str .. prefix .. "</document>"
     end
+    stack[#stack] = nil
     return str
 end
 
 --- Decodes a ddoc string to a ddoc
 ---@param str string
----@return ddoc?, boolean success, string? error
+---@return boolean success, ddoc|string ...
 local function parse(str)
-    local root = nil
-    --TODO
-    return root, true
+    ---@type ddoc[]
+    local ddocs = {}
+    ---@type string
+    local pstr = ""
+    ---@type ddoc[]
+    local stack = {}
+    ---@type string
+    local substr = ""
+    ---@type integer
+    local pos = 1
+    while pos <= #str do
+        substr = string.sub(str, pos)
+        pstr = string.match(substr, "^([^<\n])")
+        if pstr then
+            if #stack > 0 then
+                local last_elem = stack[#stack]
+                if last_elem["content"] ~= nil then
+                    ---@cast last_elem ddoc.ContentWrapper
+                    last_elem.content[#last_elem.content+1] = text(unescape_element(pstr))
+                elseif last_elem.what == "text" then
+                    ---@cast last_elem ddoc.Text
+                    last_elem.text = last_elem.text .. unescape_element(pstr)
+                end
+            else
+                ddocs[#ddocs+1] = text(unescape_element(pstr))
+            end
+            pos = pos + #pstr
+        else
+            local start = string.sub(substr, 1, 1)
+            if start == "<" then
+                if string.sub(substr, 1, 3) == "<--" then
+                    --comment
+                    local cmt_end = string.find(substr, "-->")
+                    if cmt_end > 0 then
+                        pos = pos + cmt_end + 3
+                    else
+                        pos = #str + 1
+                    end
+                else
+                    local tag = string.match(substr, "^<(%a+)")
+                    if tag == nil then
+                        --TODO
+                    end
+                end
+            else
+                pos = pos + 1
+            end
+        end
+    end
+    return true, table.unpack(ddocs)
 end
 
 --- Encodes the ddoc and saves it to the file
@@ -287,7 +401,7 @@ end
 ---@param file ccTweaked.fs.path
 ---@return boolean success
 local function save(ddoc, file)
-    local str = encode(ddoc)
+    local str = encode(ddoc, {})
     local handle = io.open(file, "w")
     if handle == nil then
         return false
@@ -299,10 +413,10 @@ end
 
 --- Loads and parses the given file.
 ---@param file ccTweaked.fs.path
----@return ddoc?, boolean success, string? error
+---@return boolean success, ddoc|string ...
 local function load(file)
     if not fs.exists(file) then
-        return nil, false, "file doesn't exist"
+        return false, "file doesn't exist"
     end
     local str = ""
     for line in io.lines(file) do
@@ -315,7 +429,7 @@ end
 ---@param ddoc ddoc
 ---@return string
 local function encode_export(ddoc)
-    return encode(ddoc)
+    return encode(ddoc, {})
 end
 
 return {
