@@ -657,17 +657,19 @@ local function parse(str)
                                 ddocs[#ddocs+1] = elem
                             else
                                 local last_elem = stack[#stack]
-                                if document_section == "content" then
-                                    if last_elem["content"] then
-                                        ---@cast last_elem ddoc.ContentWrapper
-                                        last_elem.content[#last_elem.content+1] = elem
-                                    end
-                                elseif document_section == "footer" then
-                                    if last_elem.what == "document" then
-                                        ---@cast last_elem ddoc.FooterWrapper
+                                if last_elem.what == "document" then
+                                    ---@cast last_elem ddoc.Document
+                                    if document_section == "content" then
+                                        if last_elem["content"] then
+                                            last_elem.content[#last_elem.content+1] = elem
+                                        end
+                                    elseif document_section == "footer" then
                                         ---@cast elem ddoc.Footer
                                         last_elem.footer = elem
                                     end
+                                elseif last_elem["content"] then
+                                    ---@cast last_elem ddoc.ContentWrapper
+                                    last_elem.content[#last_elem.content+1] = elem
                                 end
                             end
                             if not closed then
