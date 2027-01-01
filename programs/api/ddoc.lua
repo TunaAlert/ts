@@ -304,8 +304,9 @@ end
 --- Encodes the given ddoc to a string
 ---@param ddoc ddoc
 ---@param stack table -- the parents of ddoc
+---@param indent integer
 ---@return string
-local function encode(ddoc, stack)
+local function encode(ddoc, stack, indent)
     for _, elem in ipairs(stack) do
         if elem == ddoc then
             error("Recursive document")
@@ -318,50 +319,50 @@ local function encode(ddoc, stack)
     end
     stack[#stack+1] = ddoc
     if type(ddoc) == "string" then
-        return ddoc
-    elseif ddoc.what == text then
+        return escape_element(ddoc)
+    elseif ddoc.what == "text" then
         ---@cast ddoc ddoc.Text
-        str = prefix .. ("<text color=\"%d\" align=\"%s\">\n%s\n</text>"):format(ddoc.color, ddoc.align, escape_element(ddoc.text))
+        str = str .. prefix .. ("<text color=\"%d\" align=\"%s\">\n  %s\n%s</text>"):format(ddoc.color, ddoc.align, prefix .. escape_element(ddoc.text), prefix)
     elseif ddoc.what == "linebreak" then
-        str = prefix .. "<linebreak/>"
+        str = str .. prefix .. "<linebreak/>"
     elseif ddoc.what == "pagebreak" then
-        str = prefix .. "<pagebreak/>"
+        str = str .. prefix .. "<pagebreak/>"
     elseif ddoc.what == "chapternumber" then
         ---@cast ddoc ddoc.Chapternumber
-        str = prefix .. ("<chapternumber color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
+        str = str .. prefix .. ("<chapternumber color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
     elseif ddoc.what == "chaptertitle" then
         ---@cast ddoc ddoc.Chaptertitle
-        str = prefix .. ("<chaptertitle color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
+        str = str .. prefix .. ("<chaptertitle color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
     elseif ddoc.what == "pagenumber" then
         ---@cast ddoc ddoc.Pagenumber
-        str = prefix .. ("<pagenumber color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
+        str = str .. prefix .. ("<pagenumber color=\"%d\" align=\"%s\"/>"):format(ddoc.color, ddoc.align)
     elseif ddoc.what == "span" then
         ---@cast ddoc ddoc.Span
-        str = prefix .. "<span>\n"
+        str = str .. prefix .. "<span>\n"
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack) .. "\n"
+            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</span>"
     elseif ddoc.what == "paragraph" then
         ---@cast ddoc ddoc.Paragraph
-        str = prefix .. "<paragraph>\n"
+        str = str .. prefix .. "<paragraph>\n"
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack) .. "\n"
+            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</paragraph>"
     elseif ddoc.what == "chapter" then
         ---@cast ddoc ddoc.Chapter
-        str = prefix .. ("<chapter title=\"%s\">\n"):format(escape_quote(ddoc.title))
+        str = str .. prefix .. ("<chapter title=\"%s\">\n"):format(escape_quote(ddoc.title))
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack) .. "\n"
+            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</chapter>"
     elseif ddoc.what == "document" then
         ---@cast ddoc ddoc.Document
-        str = prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
-        str = str .. prefix .. ("<footer>\n%s\n</footer>\n"):format(encode(ddoc.footer, stack))
+        str = str .. prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
+        str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encode(ddoc.footer, stack, indent+2), prefix)
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack) .. "\n"
+            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</document>"
     end
@@ -436,7 +437,7 @@ local function parse(str)
                                     pos = pos + 1
                                     local key = token
                                     substr = string.sub(str, pos)
-                                    whitespace, token = string.match(substr, "^(%s*)([%w%.-_]*)")
+                                    whitespace, token = string.match(substr, "^(%s*)([%w%.-_\"]*)")
                                     if whitespace and #token > 0 then
                                         local quotestart = string.find(token, "\"")
                                         if quotestart then
@@ -480,7 +481,7 @@ local function parse(str)
                                         line = line + nls
                                         return false, ("Error in line %d: missing value for key %s"):format(line, key)
                                     else
-                                        return false
+                                        return false, ("Unknown error in line %d"):format(line)
                                     end
                                 else
                                     attributes[#attributes+1] = token
