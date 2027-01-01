@@ -34,7 +34,7 @@ local function getProgramsInRepo(repo)
         return {}
     end
     
-    local request = http.get(("https://api.github.com/repos/%s/%s/git/trees/%s"):format(repo.owner, repo.repo, repo.branch), {["Authorization"] = "Bearer "..github_token}, true)
+    local request = http.get(("https://api.github.com/repos/%s/%s/git/trees/%s"):format(repo.owner, repo.repo, repo.branch), {["Authorization"] = "Bearer "..github_token})
     if request == nil then
         return {}
     end
@@ -52,7 +52,7 @@ local function getProgramsInRepo(repo)
         return {}
     end
 
-    request = http.get(ts_url, {["Authorization"] = "Bearer "..github_token}, true)
+    request = http.get(ts_url, {["Authorization"] = "Bearer "..github_token})
     if request == nil then
         return {}
     end
@@ -175,7 +175,7 @@ local function hasUpdate(program, repo, realtime_method)
         print("Unknown repo type " .. tostring(repo.type))
         return false
     end
-    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token}, true)
+    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token})
 
     if request == nil then
         print("Couldn't fetch program data")
@@ -239,7 +239,7 @@ local function install(program, repo, flags)
         print("Unknown repo type " .. tostring(repo.type))
         return false
     end
-    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token}, true)
+    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = "Bearer "..github_token})
     if request == nil then
         print("Couldn't fetch program data")
         print("  Status " .. tostring(err))
