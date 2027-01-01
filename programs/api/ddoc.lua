@@ -340,21 +340,21 @@ local function encode(ddoc, stack, indent)
         ---@cast ddoc ddoc.Span
         str = str .. prefix .. "<span>\n"
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
+            str = str .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</span>"
     elseif ddoc.what == "paragraph" then
         ---@cast ddoc ddoc.Paragraph
         str = str .. prefix .. "<paragraph>\n"
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
+            str = str .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</paragraph>"
     elseif ddoc.what == "chapter" then
         ---@cast ddoc ddoc.Chapter
         str = str .. prefix .. ("<chapter title=\"%s\">\n"):format(escape_quote(ddoc.title))
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
+            str = str .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</chapter>"
     elseif ddoc.what == "document" then
@@ -362,7 +362,7 @@ local function encode(ddoc, stack, indent)
         str = str .. prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
         str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encode(ddoc.footer, stack, indent+2), prefix)
         for _, elem in ipairs(ddoc.content) do
-            str = str .. prefix .. encode(elem, stack, indent+1) .. "\n"
+            str = str  .. encode(elem, stack, indent+1) .. "\n"
         end
         str = str .. prefix .. "</document>"
     end
