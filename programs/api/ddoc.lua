@@ -434,7 +434,7 @@ local function parse(str)
                                 line = line + nls
                                 pos = pos + #whitespace + #token
                                 substr = string.sub(str, pos)
-                                whitespace = string.find(substr, "^(%s*)=")
+                                whitespace = string.match(substr, "^(%s*)=")
                                 if whitespace then
                                     pos = pos + #whitespace + 1
                                     local key = token
