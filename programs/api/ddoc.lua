@@ -338,21 +338,21 @@ local function encode(ddoc, stack)
     elseif ddoc.what == "span" then
         ---@cast ddoc ddoc.Span
         str = prefix .. "<span>\n"
-        for _, elem in ddoc.content do
+        for _, elem in ipairs(ddoc.content) do
             str = str .. prefix .. encode(elem, stack) .. "\n"
         end
         str = str .. prefix .. "</span>"
     elseif ddoc.what == "paragraph" then
         ---@cast ddoc ddoc.Paragraph
         str = prefix .. "<paragraph>\n"
-        for _, elem in ddoc.content do
+        for _, elem in ipairs(ddoc.content) do
             str = str .. prefix .. encode(elem, stack) .. "\n"
         end
         str = str .. prefix .. "</paragraph>"
     elseif ddoc.what == "chapter" then
         ---@cast ddoc ddoc.Chapter
         str = prefix .. ("<chapter title=\"%s\">\n"):format(escape_quote(ddoc.title))
-        for _, elem in ddoc.content do
+        for _, elem in ipairs(ddoc.content) do
             str = str .. prefix .. encode(elem, stack) .. "\n"
         end
         str = str .. prefix .. "</chapter>"
@@ -360,7 +360,7 @@ local function encode(ddoc, stack)
         ---@cast ddoc ddoc.Document
         str = prefix .. ("<document title=\"%s\">\n"):format(escape_quote(ddoc.title))
         str = str .. prefix .. ("<footer>\n%s\n</footer>\n"):format(encode(ddoc.footer, stack))
-        for _, elem in ddoc.content do
+        for _, elem in ipairs(ddoc.content) do
             str = str .. prefix .. encode(elem, stack) .. "\n"
         end
         str = str .. prefix .. "</document>"
@@ -679,7 +679,9 @@ return {
     document = document,
     linebreak = linebreak,
     pagebreak = pagebreak,
-    pagenumbers = pagenumber,
+    pagenumber = pagenumber,
+    chapternumber = chapternumber,
+    chaptertitle = chaptertitle,
     Alignment = Alignment,
     as_string = as_string,
     encode = encode_export,
