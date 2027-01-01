@@ -635,16 +635,16 @@ local function parse(str)
                                 color = tonumber(attributes["color"]) or colors.black
                             }
                             if not closed then
-                                local whitespace, end_tag = string.match(substr, "(%s*)(<%s*/%s*text%s*>)")
-                                if whitespace then
-                                    local inner = string.sub(substr, 1, #whitespace+1)
+                                local end_tag_start, end_tag_end = string.find(substr, "(<%s*/%s*text%s*>)")
+                                if end_start then
+                                    local inner = string.sub(substr, 1, end_tag_start-1)
                                     local ws_start = string.match(inner, "^(%s*)")
                                     local ws_end = string.match(inner, "(%s*)$")
                                     if #ws_start + #ws_end < #inner then
                                         local text = string.sub(substr, #ws_start+1, #inner-#ws_end)
                                         elem.text = unescape_element(text)
                                     end
-                                    pos = pos + #whitespace + #end_tag + 1
+                                    pos = pos + #end_tag_end + 1
                                 else
                                     pos = #str + 1
                                 end
