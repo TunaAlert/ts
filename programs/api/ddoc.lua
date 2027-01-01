@@ -313,7 +313,7 @@ local function encode(ddoc, stack, indent)
         end
     end
     local str = ""
-    local prefix = string.rep("  ", #stack)
+    local prefix = string.rep("  ", indent)
     if #stack == 0 then
         str = ("<!DOCTYPE ddoc.%s%s>\n"):format(ddoc.what:sub(1, 1):upper(), ddoc.what:sub(2))
     end
@@ -433,8 +433,10 @@ local function parse(str)
                                 _, nls = string.gsub(whitespace, "\n", " ")
                                 line = line + nls
                                 pos = pos + #whitespace + #token
-                                if string.sub(str, pos, pos) == "=" then
-                                    pos = pos + 1
+                                substr = string.sub(str, pos)
+                                whitespace = string.find(substr, "^(%s*)=")
+                                if whitespace then
+                                    pos = pos + #whitespace + 1
                                     local key = token
                                     substr = string.sub(str, pos)
                                     whitespace, token = string.match(substr, "^(%s*)([%w%.-_\"]*)")
@@ -455,10 +457,10 @@ local function parse(str)
                                                     local end_of_quote = string.match(quote, "(\\+)\"$")
                                                     if end_of_quote and #end_of_quote % 2 == 1 then
                                                         -- escaped quotation marks
-                                                        quoteend = 0
                                                         skipped = skipped + quoteend
+                                                        quoteend = 0
                                                     else
-                                                        quoteend = quoteend + skipped
+                                                        quoteend = quoteend + skipped + 1
                                                     end
                                                 end
                                             end
