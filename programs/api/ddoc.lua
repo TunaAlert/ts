@@ -415,18 +415,24 @@ local function parse(str)
         local substr = string.sub(str, pos)
         pstr = string.match(substr, "^([^<\n])")
         if pstr then
-            if #stack > 0 then
-                local last_elem = stack[#stack]
-                if last_elem["content"] ~= nil then
-                    ---@cast last_elem ddoc.ContentWrapper
-                    last_elem.content[#last_elem.content+1] = text(unescape_element(pstr))
-                elseif last_elem.what == "text" then
-                    ---@cast last_elem ddoc.Text
-                    last_elem.text = last_elem.text .. unescape_element(pstr)
+            local ws_start = string.find(pstr, "^(%s*)")
+            local ws_end = string.find(pstr, "(%s*)$")
+            if ws_start + ws_end < #pstr then
+                local content = string.sub(pstr, #ws_start+1, #pstr - #ws_end)
+                if #stack > 0 then
+                    local last_elem = stack[#stack]
+                    if last_elem["content"] ~= nil then
+                        ---@cast last_elem ddoc.ContentWrapper
+                        last_elem.content[#last_elem.content+1] = text(unescape_element(content))
+                    elseif last_elem.what == "text" then
+                        ---@cast last_elem ddoc.Text
+                        last_elem.text = last_elem.text .. unescape_element(content)
+                    end
+                else
+                    ddocs[#ddocs+1] = paragraph(text(unescape_element(content)))
                 end
-            else
-                ddocs[#ddocs+1] = paragraph(text(unescape_element(pstr)))
             end
+            
             pos = pos + #pstr
         else
             local start = string.sub(substr, 1, 1)
@@ -634,10 +640,10 @@ local function parse(str)
                                 local whitespace, end_tag = string.match(substr, "(%s*)(<%s*/%s*text%s*>)")
                                 if whitespace then
                                     local inner = string.sub(substr, 1, #whitespace+1)
-                                    local text_start = string.find(inner, "^%s*(%S)")
-                                    local text_end = string.find(inner, "(%S)%s*$")
-                                    if text_start and text_end and text_start <= text_end then
-                                        local text = string.sub(substr, text_start, text_end)
+                                    local ws_start = string.find(inner, "^(%s*)")
+                                    local ws_end = string.find(inner, "(%s*)$")
+                                    if ws_start + ws_end < #inner then
+                                        local text = string.sub(substr, #ws_start+1, #inner-#ws_end)
                                         elem.text = unescape_element(text)
                                     end
                                     pos = pos + #whitespace + #end_tag + 1
