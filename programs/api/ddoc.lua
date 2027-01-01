@@ -417,8 +417,8 @@ local function parse(str)
                         pos = #str + 1
                     end
                 else
-                    local before, tag = string.match(substr, "^(<%s*)([!%w]+)")
-                    if tag ~= nil then
+                    local before, tag = string.match(substr, "^(<%s*)([/!%w%.-_]+)")
+                    if before and tag then
                         pos = pos + #before + #tag
                         local _, nls = string.gsub(before, "\n", " ")
                         line = line + nls
@@ -427,9 +427,8 @@ local function parse(str)
                         ---@type ddoc|nil
                         local elem
                         while string.sub(str, pos, pos) ~= ">" do
-                            print("inner loop line", line, "psoition", pos)
                             substr = string.sub(str, pos)
-                            local whitespace, token = string.match(substr, "^(%s*)([%w-_]*)")
+                            local whitespace, token = string.match(substr, "^(%s*)([%w%.-_]*)")
                             if whitespace and #token > 0 then
                                 _, nls = string.gsub(whitespace, "\n", " ")
                                 line = line + nls
@@ -490,9 +489,11 @@ local function parse(str)
                             elseif whitespace and #whitespace > 0 then
                                 pos = pos + #whitespace
                                 _, nls = string.gsub(whitespace, "\n", " ")
-                            elseif string.sub(pos, pos+2) == "/>" then
+                            elseif string.sub(str, pos, pos+2) == "/>" then
                                 closed = true
                                 pos = pos + 1
+                            else
+                                return false, ("Error in line %d: unexpected token '%s'"):format(line, string.sub(str, pos, pos))
                             end
                         end
                         pos = pos + 1
@@ -579,6 +580,19 @@ local function parse(str)
                             }
                         elseif tag == "footer" then
                             document_section = "footer"
+                        elseif string.sub(tag, 1, 1) == "/" then
+                            if #tag > 1 then
+                                local toclose = string.sub(tag, 2)
+                                local found = false
+                                for i = #stack, 1, -1 do
+                                    if not found and stack[i].what == toclose then
+                                        stack = {table.unpack(stack, 1, i-1)}
+                                        found = true
+                                    end
+                                end
+                            else
+                                return false, ("Error in line %d: unexpected token '/'"):format(line)
+                            end
                         else
                             ---@type ddoc.Text
                             elem = {
