@@ -417,7 +417,7 @@ local function parse(str)
         if pstr then
             local ws_start = string.match(pstr, "^(%s*)")
             local ws_end = string.match(pstr, "(%s*)$")
-            if ws_start + ws_end < #pstr then
+            if #ws_start + #ws_end < #pstr then
                 local content = string.sub(pstr, #ws_start+1, #pstr - #ws_end)
                 if #stack > 0 then
                     local last_elem = stack[#stack]
@@ -642,7 +642,7 @@ local function parse(str)
                                     local inner = string.sub(substr, 1, #whitespace+1)
                                     local ws_start = string.match(inner, "^(%s*)")
                                     local ws_end = string.match(inner, "(%s*)$")
-                                    if ws_start + ws_end < #inner then
+                                    if #ws_start + #ws_end < #inner then
                                         local text = string.sub(substr, #ws_start+1, #inner-#ws_end)
                                         elem.text = unescape_element(text)
                                     end
