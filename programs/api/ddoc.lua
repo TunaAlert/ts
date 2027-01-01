@@ -445,10 +445,11 @@ local function parse(str)
                                         if quotestart then
                                             -- in quoted text
                                             pos = pos + #whitespace + quotestart
+                                            substr = string.sub(str, pos)
                                             local skipped = 0
                                             local quoteend = 0
                                             while quoteend == 0 do
-                                                local line = string.match(string.sub(str, pos + skipped), "^([^\n]*)")
+                                                local line = string.match(string.sub(substr, 1 + skipped), "^([^\n]*)")
                                                 quoteend = string.find(line, "\"") or 0
                                                 if quoteend == 0 then
                                                     return false, ("Error in line %d: Unclosed quotation marks"):format(line)
@@ -457,15 +458,16 @@ local function parse(str)
                                                     local end_of_quote = string.match(quote, "(\\+)\"$")
                                                     if end_of_quote and #end_of_quote % 2 == 1 then
                                                         -- escaped quotation marks
-                                                        skipped = skipped + quoteend
+                                                        skipped = skipped + quoteend + 1
                                                         quoteend = 0
                                                     else
-                                                        quoteend = quoteend + skipped + 1
+                                                        quoteend = quoteend + skipped
                                                     end
                                                 end
                                             end
-                                            local value = string.sub(str, pos, pos + quoteend - 1)
+                                            local value = string.sub(str, pos, pos + quoteend-1)
                                             attributes[key] = unescape_quote(value)
+                                            pos = pos + quoteend + 1
                                         else
                                             local num = tonumber(token)
                                             if num then
