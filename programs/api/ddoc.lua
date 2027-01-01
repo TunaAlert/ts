@@ -453,7 +453,7 @@ local function parse(str)
                                                 else
                                                     local quote = string.sub(substr, 1, quoteend)
                                                     local end_of_quote = string.match(quote, "(\\+)\"$")
-                                                    if #end_of_quote % 2 == 1 then
+                                                    if end_of_quote and #end_of_quote % 2 == 1 then
                                                         -- escaped quotation marks
                                                         quoteend = 0
                                                         skipped = skipped + quoteend
