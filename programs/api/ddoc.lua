@@ -13,7 +13,7 @@ local Alignment = {
 ---@field align ddoc.Alignment
 
 ---@class ddoc.Colored : ddoc
----@field color ddoc.Alignment
+---@field color ccTweaked.colors.color
 
 ---@class ddoc.ContentWrapper : ddoc
 ---@field content ddoc[]
@@ -60,7 +60,7 @@ local Alignment = {
 ---@alias ddoc.Level.Any ddoc.Document | ddoc.Level.Chapter
 
 ---@alias ddoc.Title string|ddoc.Text|ddoc.Span|nil
----@alias ddoc.Footer ddoc.Level.Span
+---@alias ddoc.Footer ddoc.Level.Span|nil
 
 ---@type ddoc.Break.Line
 local linebreak = {what = "linebreak"}
@@ -90,6 +90,10 @@ local function as_string(elem)
             return "\n\n[new page]\n"
         elseif elem.what == "pagenumber" then
             return "[pagenumber]"
+        elseif elem.what == "chapternumber" then
+            return "[chapternumber]"
+        elseif elem.what == "chaptertitle" then
+            return "[chaptertitle]"
         end
     end
     return tostring(elem)
@@ -97,20 +101,15 @@ end
 
 --- Creates a text element with the given color and alignment.
 ---@param text string -- The text content.
----@param color integer? -- The text color, from colors. Defaults to black.
+---@param color ccTweaked.colors.color? -- The text color, from colors. Defaults to black.
 ---@param align ddoc.Alignment? -- The alignment of the text. Defaults to start.
 ---@return ddoc.Text
 local function text(text, color, align)
-    if color == nil then
-        color = colors.black
-    end
-    if align == nil then
-        align = Alignment.start
-    end
+    ---@type ddoc.Text
     return {
         text = text,
-        color = color,
-        align = align,
+        color = color or colors.black,
+        align = align or Alignment.start,
         what = "text",
     }
 end
@@ -120,6 +119,7 @@ end
 ---@return ddoc.Span -- A span with the given content.
 local function span(...)
     local content = {...}
+    ---@type ddoc.Span
     return {
         content = content,
         what = "span"
@@ -132,6 +132,7 @@ end
 local function paragraph(...)
     local content = {...}
     content[#content+1] = linebreak
+    ---@type ddoc.Paragraph
     return {
         content = content,
         what = "paragraph"
@@ -160,8 +161,9 @@ local function chapter(title, ...)
         content = {title_elem, linebreak, ...}
         content[#content+1] = pagebreak
     end
+    ---@type ddoc.Chapter
     return {
-        title = title_text,
+        title = title_text or "",
         content = content,
         what = "chapter"
     }
@@ -196,8 +198,9 @@ local function document(title, print_title, footer, ...)
             content = {...}
         end
     end
+    ---@type ddoc.Document
     return {
-        title = title_text,
+        title = title_text or "",
         content = content,
         footer = footer,
         what = "document"
@@ -205,15 +208,41 @@ local function document(title, print_title, footer, ...)
 end
 
 --- Creates a pagenumber element.
+---@param color? ccTweaked.colors.color
 ---@param align? ddoc.Alignment -- The alignment. Defaults to start.
 ---@return ddoc.Pagenumber -- A pagenumber element with the given alignment
-local function pagenumber(align)
-    if align == nil then
-        align = Alignment.start
-    end
+local function pagenumber(color, align)
+    ---@type ddoc.Pagenumber
     return {
         what = "pagenumber",
-        align = align
+        align = align or Alignment.start,
+        color = color or colors.black
+    }
+end
+
+--- Creates a pagenumber element.
+---@param color? ccTweaked.colors.color
+---@param align? ddoc.Alignment -- The alignment. Defaults to start.
+---@return ddoc.Chapternumber -- A pagenumber element with the given alignment
+local function chapternumber(color, align)
+    ---@type ddoc.Chapternumber
+    return {
+        what = "chapternumber",
+        align = align or Alignment.start,
+        color = color or colors.black
+    }
+end
+
+--- Creates a pagenumber element.
+---@param color? ccTweaked.colors.color
+---@param align? ddoc.Alignment -- The alignment. Defaults to start.
+---@return ddoc.Chaptertitle -- A pagenumber element with the given alignment
+local function chaptertitle(color, align)
+    ---@type ddoc.Chaptertitle
+    return {
+        what = "chaptertitle",
+        align = align or Alignment.start,
+        color = color or colors.black
     }
 end
 
@@ -354,6 +383,10 @@ local function parse(str)
     local substr = ""
     ---@type integer
     local pos = 1
+    ---@type integer
+    local line = 1
+    ---@type string
+    local document_section = "content"
     while pos <= #str do
         substr = string.sub(str, pos)
         pstr = string.match(substr, "^([^<\n])")
@@ -376,18 +409,224 @@ local function parse(str)
             if start == "<" then
                 if string.sub(substr, 1, 3) == "<--" then
                     --comment
-                    local cmt_end = string.find(substr, "-->")
+                    local cmt_end = string.find(substr, "%-%->")
                     if cmt_end > 0 then
                         pos = pos + cmt_end + 3
                     else
                         pos = #str + 1
                     end
                 else
-                    local tag = string.match(substr, "^<(%a+)")
-                    if tag == nil then
-                        --TODO
+                    local before, tag = string.match(substr, "^(<%s*)([!%w]+)")
+                    if tag ~= nil then
+                        pos = pos + #before + #tag
+                        local _, nls = string.gsub(before, "\n", " ")
+                        line = line + nls
+                        local attributes = {}
+                        local closed = false
+                        ---@type ddoc|nil
+                        local elem
+                        while string.sub(str, pos, pos) ~= ">" do
+                            substr = string.sub(str, pos)
+                            local whitespace, token = string.match(substr, "^(%s*)([%w-_]*)")
+                            if whitespace and #token > 0 then
+                                _, nls = string.gsub(whitespace, "\n", " ")
+                                line = line + nls
+                                pos = pos + #whitespace + #token
+                                if string.sub(str, pos, pos) == "=" then
+                                    pos = pos + 1
+                                    local key = token
+                                    substr = string.sub(str, pos)
+                                    whitespace, token = string.match(substr, "^(%s*)([%w%.-_]*)")
+                                    if whitespace and #token > 0 then
+                                        local quotestart = string.find(token, "\"")
+                                        if quotestart then
+                                            -- in quoted text
+                                            pos = pos + #whitespace + quotestart
+                                            local skipped = 0
+                                            local quoteend = 0
+                                            while quoteend == 0 do
+                                                local line = string.match(string.sub(str, pos + skipped), "^([^\n]*)")
+                                                quoteend = string.find(line, "\"") or 0
+                                                if quoteend == 0 then
+                                                    return false, ("Error in line %d: Unclosed quotation marks"):format(line)
+                                                else
+                                                    local quote = string.sub(substr, 1, quoteend)
+                                                    local end_of_quote = string.match(quote, "(\\+)\"$")
+                                                    if #end_of_quote % 2 == 1 then
+                                                        -- escaped quotation marks
+                                                        quoteend = 0
+                                                        skipped = skipped + quoteend
+                                                    else
+                                                        quoteend = quoteend + skipped
+                                                    end
+                                                end
+                                            end
+                                            local value = string.sub(str, pos, pos + quoteend - 1)
+                                            attributes[key] = unescape_quote(value)
+                                        else
+                                            local num = tonumber(token)
+                                            if num then
+                                                attributes[key] = num
+                                            elseif token == "true" then
+                                                attributes[key] = true
+                                            elseif token == "false" then
+                                                attributes[key] = false
+                                            else
+                                                attributes[key] = token
+                                            end
+                                        end
+                                    elseif whitespace then
+                                        _, nls = string.gsub(whitespace, "\n", " ")
+                                        line = line + nls
+                                        return false, ("Error in line %d: missing value for key %s"):format(line, key)
+                                    else
+                                        return false
+                                    end
+                                else
+                                    attributes[#attributes+1] = token
+                                end
+                            elseif whitespace and #whitespace > 0 then
+                                pos = pos + #whitespace
+                                _, nls = string.gsub(whitespace, "\n", " ")
+                            elseif string.sub(pos, pos+2) == "/>" then
+                                closed = true
+                                pos = pos + 1
+                            end
+                        end
+                        pos = pos + 1
+                        substr = string.sub(str, pos)
+                        if tag == "!DOCTYPE" then
+                            local valid_types = {"ddoc.Document", "ddoc.Chapter", "ddoc.Paragraph", "ddoc.Span", "ddoc.text"}
+                            local is_valid = false
+                            if type(attributes[1]) == "string" then
+                                for _, t in ipairs(valid_types) do
+                                    if attributes[1] == t then
+                                        is_valid = true
+                                    end
+                                end
+                            end
+                            if not is_valid then
+                                return false, ("Error in line %d: input is not a ddoc"):format(line)
+                            end
+                        elseif tag == "document" then
+                            local title = attributes["title"]
+                            if type(title) ~= "string" then
+                                title = nil
+                            end
+                            ---@cast title string
+                            ---@type ddoc.Document
+                            elem = {
+                                what = "document",
+                                title = title,
+                                footer = nil,
+                                content = {}
+                            }
+                        elseif tag == "chapter" then
+                            local title = attributes["title"]
+                            if type(title) ~= "string" then
+                                title = nil
+                            end
+                            ---@cast title string
+                            ---@type ddoc.Chapter
+                            elem = {
+                                what = "chapter",
+                                title = title,
+                                content = {}
+                            }
+                        elseif tag == "span" then
+                            ---@type ddoc.Span
+                            elem = {
+                                what = "span",
+                                content = {}
+                            }
+                        elseif tag == "paragraph" then
+                            ---@type ddoc.Paragraph
+                            elem = {
+                                what = "paragraph",
+                                content = {}
+                            }
+                        elseif tag == "linebreak" then
+                            closed = true
+                            elem = linebreak
+                        elseif tag == "pagebreak" then
+                            closed = true
+                            elem = pagebreak
+                        elseif tag == "pagenumer" then
+                            closed = true
+                            ---@type ddoc.Pagenumber
+                            elem = {
+                                what = "pagenumber",
+                                color = attributes["color"] or colors.black,
+                                align = attributes["align"] or Alignment.start
+                            }
+                        elseif tag == "chapternumber" then
+                            closed = true
+                            ---@type ddoc.Chapternumber
+                            elem = {
+                                what = "chapternumber",
+                                color = attributes["color"] or colors.black,
+                                align = attributes["align"] or Alignment.start
+                            }
+                        elseif tag == "chaptertitle" then
+                            closed = true
+                            ---@type ddoc.Chaptertitle
+                            elem = {
+                                what = "chaptertitle",
+                                color = attributes["color"] or colors.black,
+                                align = attributes["align"] or Alignment.start
+                            }
+                        elseif tag == "footer" then
+                            document_section = "footer"
+                        else
+                            ---@type ddoc.Text
+                            elem = {
+                                what = "text",
+                                text = "",
+                                align = attributes["align"] or Alignment.start,
+                                color = tonumber(attributes["color"]) or colors.black
+                            }
+                            if not closed then
+                                local end_tag_start, end_tag_end = string.find(substr, "<%s*/%s*text%s*>")
+                                if end_tag_start then
+                                    elem.text = unescape_element(string.sub(substr, 1, end_tag_start - 1))
+                                    pos = pos + end_tag_end + 1
+                                else
+                                    pos = #str + 1
+                                end
+                                closed = true
+                            end
+                        end
+                        if elem ~= nil then
+                            if #stack == 0 then
+                                ddocs[#ddocs+1] = elem
+                            else
+                                local last_elem = stack[#stack]
+                                if last_elem[document_section] then
+                                    last_elem[document_section][#last_elem[document_section]+1] = elem
+                                end
+                            end
+                            if not closed then
+                                stack[#stack+1] = elem
+                            end
+                        end
+                    else
+                        local whitespace, token = string.match(substr, "^(<%s*)(%S)")
+                        local _, nls = string.gsub(whitespace, "\n", " ")
+                        line = line + nls
+                        if whitespace and token then
+                            local err = ("Error in line %d: unexpected token '%s' after <"):format(line, token)
+                            local lineend = string.find(substr, "\n", #whitespace) or #substr + 1
+                            err = err .. "\n[...]" .. string.sub(substr, #whitespace+1, math.min(#whitespace + 5, lineend - 1))
+                            err = err .. "\n     " .. string.rep(" ", #whitespace) .. "^"
+                            return false, err
+                        else
+                            return false, ("Error in line %d: unexpected end of input."):format(line)
+                        end
                     end
                 end
+            elseif start == "\n" then
+                line = line + 1
+                pos = pos + 1
             else
                 pos = pos + 1
             end
