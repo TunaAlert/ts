@@ -53,7 +53,7 @@ local Alignment = {
 ---@field what "document"
 
 
----@alias ddoc.Level.Text ddoc.Text | ddoc.Break.Line | ddoc.Pagenumber
+---@alias ddoc.Level.Text ddoc.Text | ddoc.Break.Line | ddoc.Pagenumber | ddoc.Chapternumber | ddoc.Chaptertitle
 ---@alias ddoc.Level.Span ddoc.Span | ddoc.Level.Text
 ---@alias ddoc.Level.Paragraph ddoc.Paragraph | ddoc.Break.Page | ddoc.Level.Span
 ---@alias ddoc.Level.Chapter ddoc.Chapter | ddoc.Level.Paragraph
@@ -382,7 +382,7 @@ local function encode(ddoc, stack, indent)
             if encoded_footer then
                 str = str .. prefix .. ("  <footer>\n%s\n  %s</footer>\n"):format(encoded_footer, prefix)
             else
-                return nil, error
+                return nil, "Error in footer encoding: " .. error
             end
         end
         for _, elem in ipairs(ddoc.content) do
@@ -608,7 +608,9 @@ local function parse(str)
                         elseif tag == "footer" then
                             document_section = "footer"
                         elseif string.sub(tag, 1, 1) == "/" then
-                            if #tag > 1 then
+                            if tag == "/footer" then
+                                document_section = "content"
+                            elseif #tag > 1 then
                                 local toclose = string.sub(tag, 2)
                                 local found = false
                                 for i = #stack, 1, -1 do
@@ -629,10 +631,16 @@ local function parse(str)
                                 color = tonumber(attributes["color"]) or colors.black
                             }
                             if not closed then
-                                local end_tag_start, end_tag_end = string.find(substr, "<%s*/%s*text%s*>")
-                                if end_tag_start then
-                                    elem.text = unescape_element(string.sub(substr, 1, end_tag_start - 1))
-                                    pos = pos + end_tag_end + 1
+                                local whitespace, end_tag = string.match(substr, "(%s*)(<%s*/%s*text%s*>)")
+                                if whitespace then
+                                    local inner = string.sub(substr, 1, #whitespace+1)
+                                    local text_start = string.find(inner, "^%s*(%S)")
+                                    local text_end = string.find(inner, "(%S)%s*$")
+                                    if text_start and text_end and text_start <= text_end then
+                                        local text = string.sub(substr, text_start, text_end)
+                                        elem.text = unescape_element(text)
+                                    end
+                                    pos = pos + #whitespace + #end_tag + 1
                                 else
                                     pos = #str + 1
                                 end
@@ -644,8 +652,17 @@ local function parse(str)
                                 ddocs[#ddocs+1] = elem
                             else
                                 local last_elem = stack[#stack]
-                                if last_elem[document_section] then
-                                    last_elem[document_section][#last_elem[document_section]+1] = elem
+                                if document_section == "content" then
+                                    if last_elem["content"] then
+                                        ---@cast last_elem ddoc.ContentWrapper
+                                        last_elem.content[#last_elem.content+1] = elem
+                                    end
+                                elseif document_section == "footer" then
+                                    if last_elem.what == "document" then
+                                        ---@cast last_elem ddoc.FooterWrapper
+                                        ---@cast elem ddoc.Footer
+                                        last_elem.footer = elem
+                                    end
                                 end
                             end
                             if not closed then
