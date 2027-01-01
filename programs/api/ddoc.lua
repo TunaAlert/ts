@@ -644,7 +644,7 @@ local function parse(str)
                                         local text = string.sub(substr, #ws_start+1, #inner-#ws_end)
                                         elem.text = unescape_element(text)
                                     end
-                                    pos = pos + #end_tag_end + 1
+                                    pos = pos + end_tag_end + 1
                                 else
                                     elem.text = unescape_element(substr)
                                     pos = #str + 1
