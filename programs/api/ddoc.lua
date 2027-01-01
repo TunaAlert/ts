@@ -389,7 +389,6 @@ local function parse(str)
     ---@type string
     local document_section = "content"
     while pos <= #str do
-        print("main loop line ", line)
         substr = string.sub(str, pos)
         pstr = string.match(substr, "^([^<\n])")
         if pstr then
@@ -428,7 +427,7 @@ local function parse(str)
                         ---@type ddoc|nil
                         local elem
                         while string.sub(str, pos, pos) ~= ">" do
-                            print("inner loop line ", line)
+                            print("inner loop line", line, "psoition", pos)
                             substr = string.sub(str, pos)
                             local whitespace, token = string.match(substr, "^(%s*)([%w-_]*)")
                             if whitespace and #token > 0 then
