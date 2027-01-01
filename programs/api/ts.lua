@@ -181,6 +181,7 @@ local function hasUpdate(program, repo, realtime_method)
         print("Couldn't fetch program data")
         print("  Status " .. tostring(err))
         print("  " .. response.readAll())
+        print("  " .. yamlUrl)
         return false
     end
     local data = yaml.parse(request.readAll())
@@ -247,6 +248,7 @@ local function install(program, repo, flags)
         print("Couldn't fetch program data")
         print("  Status " .. tostring(err))
         print("  " .. response.readAll())
+        print("  " .. yamlUrl)
         return false
     end
     local data = yaml.parse(request.readAll())
