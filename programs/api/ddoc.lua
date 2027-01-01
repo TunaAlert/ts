@@ -520,7 +520,7 @@ local function parse(str)
                             elseif whitespace and #whitespace > 0 then
                                 pos = pos + #whitespace
                                 _, nls = string.gsub(whitespace, "\n", " ")
-                            elseif string.sub(str, pos, pos+2) == "/>" then
+                            elseif string.sub(str, pos, pos+1) == "/>" then
                                 closed = true
                                 pos = pos + 1
                             else
