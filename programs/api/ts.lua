@@ -119,6 +119,54 @@ local function findRepoForProgram(program)
     return nil
 end
 
+local function hasUpdate(program, realtime_method)
+    if realtime_method ~= true then
+        realtime_method = false
+    end
+    local programData = yaml.load(("/ts/%s.yaml"):format(program))
+    if not programData then
+        local repo = findRepoForProgram(program)
+        return repo ~= nil
+    end
+    local installedVersion = programData.version or "0.0.0"
+    local repo = programData.repo
+    if not repo then
+        repo = findRepoForProgram(program)
+        if not repo then
+            return false
+        end
+    end
+    local yamlUrl = nil
+    if repo.type == "github" then
+        if realtime_method then
+            yamlUrl = ("https://api.github.com/repos/%s/%s/contents/ts/%s.yaml?ref=%s"):format(repo.owner, repo.repo, program, repo.branch)
+        else
+            yamlUrl = ("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/ts/%s.yaml"):format(repo.owner, repo.repo, repo.branch, program)
+        end
+    elseif repo.type == "url" then
+        yamlUrl = ("%s/ts/%s.yaml"):format(repo.url, program)
+    else
+        print("Unknown repo type " .. tostring(repo.type))
+        return false
+    end
+    local request, err, response = http.get(yamlUrl, {["Accept"] = "application/vnd.github.v3.raw", ["User-Agent"] = "ComputerCraft", ["Authorization"] = github_token})
+
+    if request == nil then
+        print("Couldn't fetch program data")
+        print("  Status " .. tostring(err))
+        print("  " .. response.readAll())
+        return false
+    end
+    local data = yaml.parse(request.readAll())
+    request.close()
+    if data == nil then
+        print("Malformed program data")
+        return false
+    end
+
+    return not versionEqualOrHigher(installedVersion, data.version)
+end
+
 local function install(program, repo, flags)
     local forceDependencies = string.match(flags, "y") ~= nil
     local realtime_method = string.match(flags, "r") ~= nil
@@ -328,5 +376,6 @@ return {
     upgrade = upgrade,
     update = update,
     addRepo = addRepo,
-    removeRepo = removeRepo
+    removeRepo = removeRepo,
+    hasUpdate = hasUpdate
 }
