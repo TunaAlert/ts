@@ -87,7 +87,7 @@ local function getPrograms()
 end
 
 local function getDeepFileList(path)
-    if path.sub(#path) ~= "/" then
+    if string.sub(path, #path) ~= "/" then
         path = path .. "/"
     end
     local deep_list = {}
