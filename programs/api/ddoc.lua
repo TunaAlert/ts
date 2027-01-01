@@ -685,15 +685,15 @@ end
 --- Encodes the ddoc and saves it to the file
 ---@param ddoc ddoc
 ---@param file ccTweaked.fs.path
----@return boolean success
+---@return boolean success, string|nil error
 local function save(ddoc, file)
-    local str = encode(ddoc, {}, 0)
+    local str, err = encode(ddoc, {}, 0)
     if str == nil then
-        return false
+        return false, err
     end
-    local handle = io.open(file, "w")
+    local handle, err = io.open(file, "w")
     if handle == nil then
-        return false
+        return false, err
     end
     handle:write(str)
     handle:close()
