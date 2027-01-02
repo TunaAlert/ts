@@ -16,6 +16,9 @@ local ddoc_lib = require("/programs/api/ddoc")
 
 ---@class ddoc.Page
 ---@field parts ddoc.Page.Part[] -- The parts of the page
+---@field pagenumber integer
+---@field chapternumber integer
+---@field chaptertitle string
 
 
 --- Extracts the underlying non-contentwrapper elements making up the document
@@ -284,7 +287,7 @@ end
 local function as_pages(document, columns, rows)
     local document_footer = nil
     local chapter_number = 0
-    local chapter_title = nil
+    local chapter_title = ""
     if document.what == "document" then
         ---@cast document ddoc.Document
         document_footer = document.footer
@@ -317,7 +320,10 @@ local function as_pages(document, columns, rows)
         table.move(page_footer.parts, 1, #page_footer.parts, #parts + 1, parts)
         ---@type ddoc.Page
         local page_draft = {
-            parts = parts
+            parts = parts,
+            chapternumber = chapter_number,
+            chaptertitle = chapter_title,
+            pagenumber = #pages + 1
         }
         
         command_index = command_index + executed
@@ -327,7 +333,10 @@ local function as_pages(document, columns, rows)
         local colored_parts = {}
         ---@type ddoc.Page
         local page = {
-            parts = {}
+            parts = {},
+            chapternumber = chapter_number,
+            chaptertitle = chapter_title,
+            pagenumber = #pages + 1
         }
         for _, part in ipairs(page_draft.parts) do
             ---@type ddoc.Page.Part
